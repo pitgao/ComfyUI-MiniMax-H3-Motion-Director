@@ -11,7 +11,7 @@ import {
 } from "./minimax_mixed_state.mjs?boot=mixed_native_v8";
 import { inputRelativePath, materializeMaterial } from "./minimax_material_library_api.mjs";
 import { pickMixedMaterial } from "./minimax_mixed_material_picker.mjs";
-import { mt, onMixedLocaleChange } from "./minimax_mixed_i18n.mjs";
+import { mt, onMixedLocaleChange } from "./minimax_mixed_i18n.mjs?boot=mixed_r2v_v1";
 import { renderMixedNativeModeCard } from "./minimax_mixed_native_inputs.mjs?boot=mixed_native_v8";
 
 const STYLE_ID = "mmx-mixed-mode-integrated-styles";
