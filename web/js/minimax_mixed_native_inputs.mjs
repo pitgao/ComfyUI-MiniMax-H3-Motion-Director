@@ -772,6 +772,7 @@ function renderFrameAnchorSection(assets, ctx) {
                         target.videoIndex = Number(selector.value);
                         target.image = result;
                         target.sourceVideo = video.videoFile || video.fileName || "";
+                        target.sourceVideoAssetId = video.assetId || video.asset_id || "";
                         if (raw === "last") { target.frameIndex = "last"; delete target.timeSec; }
                         else { target.timeSec = Math.max(0, Number(raw) || 0); delete target.frameIndex; }
                     });
