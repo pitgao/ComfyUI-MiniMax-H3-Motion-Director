@@ -219,10 +219,10 @@ def build_mixed_director_plan(
                     frame_anchors[edge] = {
                         "tensor": anchor_ref.tensor[:1].clone(),
                         "source": str(config.get("source") or "upload"),
-                        "asset_id": str(source.get("assetId") or source.get("asset_id") or ""),
-                        "frame_index": config.get("frameIndex"),
-                        "time_sec": config.get("timeSec"),
-                        "source_video": str(config.get("sourceVideo") or ""),
+                        "asset_id": str(config.get("sourceVideoAssetId") or source.get("sourceAssetId") or source.get("assetId") or source.get("asset_id") or ""),
+                        "frame_index": config.get("frameIndex", source.get("frameIndex")),
+                        "time_sec": config.get("timeSec", source.get("timeSec")),
+                        "source_video": str(config.get("sourceVideo") or source.get("sourceVideo") or ""),
                     }
             ref_audios = _load_ref_audios(
                 inputs.get("referenceAudios")
