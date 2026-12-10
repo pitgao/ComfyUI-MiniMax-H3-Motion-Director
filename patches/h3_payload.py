@@ -133,6 +133,7 @@ def _legacy_api_is_supported(cls, method):
         if not has_var_keyword(params):
             return False, "MiniMaxH3.extra_conds no longer accepts **kwargs"
         source = textwrap.dedent(inspect.getsource(method))
+        tree = ast.parse(source)
     except Exception as exc:
         return False, f"could not inspect legacy MiniMaxH3.extra_conds: {exc}"
 
@@ -140,6 +141,31 @@ def _legacy_api_is_supported(cls, method):
     missing = [name for name in required if name not in source]
     if missing:
         return False, "unrecognized legacy extra_conds fields: " + ", ".join(missing)
+
+    builds_payload_dict = False
+    stores_payload_output = False
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign):
+            if isinstance(node.value, ast.Dict) and any(
+                isinstance(target, ast.Name) and target.id == "payload"
+                for target in node.targets
+            ):
+                builds_payload_dict = True
+            for target in node.targets:
+                if (
+                    isinstance(target, ast.Subscript)
+                    and isinstance(target.value, ast.Name)
+                    and target.value.id == "out"
+                    and isinstance(target.slice, ast.Constant)
+                    and target.slice.value == "minimax_payload"
+                ):
+                    stores_payload_output = True
+
+    if not builds_payload_dict or not stores_payload_output:
+        return False, (
+            "legacy extra_conds no longer exposes the recognized "
+            "payload-dictionary output shape"
+        )
     return True, None
 
 
