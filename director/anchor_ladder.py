@@ -1468,6 +1468,7 @@ def anchor_fingerprint(plan) -> str:
         path, exact = resolve_item_file(item, root)
         row: dict[str, Any] = {
             "i": int(item.index), "seed": int(item.seed), "mode": anchors.mode,
+            "fingerprint": anchor_item_fingerprint(plan, item),
             "exact": bool(exact),
         }
         try:
