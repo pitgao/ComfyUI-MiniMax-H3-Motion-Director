@@ -320,6 +320,8 @@ def register_routes() -> bool:
     routes = server.routes
     _register_route(routes, "POST", "/minimax/motion-director/upload_chunk", minimax_upload_video_chunk)
     _register_route(routes, "POST", "/minimax/motion-director/probe_video", minimax_probe_video)
+    from .mixed_frame_routes import register_mixed_frame_routes
+    register_mixed_frame_routes(routes, _register_route)
     _register_route(routes, "GET", "/minimax/motion-director/probe_video", minimax_probe_video)
     _register_route(routes, "POST", "/minimax/motion-director/detect_shots", minimax_detect_shots)
     _register_route(routes, "GET", "/minimax/motion-director/postprocess_capabilities", minimax_postprocess_capabilities)
