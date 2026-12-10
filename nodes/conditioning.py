@@ -100,7 +100,27 @@ def _call_official_h3_node(node_cls, inputs: dict, *, required: tuple[str, ...],
     Unknown non-empty inputs are rejected rather than silently discarded. This
     makes upstream API changes visible before a generation can lose a reference.
     """
-    execute = getattr(node_cls, "execute", None)
+    try:
+        descriptor = inspect.getattr_static(node_cls, "execute")
+    except AttributeError:
+        descriptor = None
+    node_instance = None
+    if isinstance(descriptor, classmethod):
+        execute = getattr(node_cls, "execute")
+    elif isinstance(descriptor, staticmethod):
+        execute = descriptor.__func__
+    elif inspect.isfunction(descriptor):
+        try:
+            node_instance = node_cls()
+            execute = getattr(node_instance, "execute")
+        except Exception as exc:
+            raise RuntimeError(
+                f"Official H3 node {node_cls.__name__}.execute changed to an "
+                f"instance method that cannot be initialized: {exc}"
+            ) from exc
+    else:
+        execute = getattr(node_cls, "execute", None)
+
     if not callable(execute):
         raise RuntimeError(
             f"Official H3 node {getattr(node_cls, '__name__', node_cls)!r} "
