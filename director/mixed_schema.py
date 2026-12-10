@@ -20,6 +20,34 @@ class MixedSchemaError(ValueError):
     """Raised when persisted Mixed state would have ambiguous runtime semantics."""
 
 
+def paired_video_audio_items(video_items: Iterable[Mapping] | None) -> list[dict]:
+    """Translate Mixed video-slot paired audio into the official ref-video-audio schema."""
+    out: list[dict] = []
+    for video_item in video_items or ():
+        if not isinstance(video_item, Mapping):
+            continue
+        paired_path = str(
+            video_item.get("pairedAudioFile")
+            or video_item.get("paired_audio_file")
+            or ""
+        ).strip()
+        if not paired_path:
+            continue
+        video_index = int(video_item.get("index", video_item.get("slot", len(out))))
+        out.append({
+            "index": video_index,
+            "audioFile": paired_path,
+            "assetId": str(
+                video_item.get("pairedAudioAssetId")
+                or video_item.get("paired_audio_asset_id")
+                or f"paired-video-audio-{video_item.get('assetId') or video_item.get('id') or video_index}"
+            ),
+            "type": video_item.get("pairedAudioType") or video_item.get("type") or "input",
+            "subfolder": video_item.get("pairedAudioSubfolder") or "",
+        })
+    return out
+
+
 def normalize_mixed_mode(value: object) -> str:
     raw = str(value or "").strip().lower().replace("-", "_").replace(" ", "_")
     aliases = {
