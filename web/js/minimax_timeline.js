@@ -163,7 +163,7 @@ import {
     createDefaultMixedTimeline,
     mountMixedUI,
     syncMixedGlobalsFromWidgets,
-} from "./minimax_mixed_ui.mjs?boot=mixed_issue16_v3";
+} from "./minimax_mixed_ui.mjs?boot=mixed_issue16_v4";
 import { normalizeMixedTimeline } from "./minimax_mixed_state.mjs?boot=mixed_native_v8";
 import { installAnchorStrip } from "./minimax_anchor_strip.mjs?boot=anchor_ladder_v2";
 
