@@ -197,5 +197,51 @@ class RuntimeCompatContractTests(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("order/merge", reason)
 
+    def test_legacy_payload_wrapper_repairs_combined_reference_payload(self):
+        class PayloadBox:
+            def __init__(self, cond):
+                self.cond = cond
+
+        class LegacyH3:
+            def extra_conds(self, **kwargs):
+                payload = {"unrelated": "preserved"}
+                keyframes = kwargs.get("minimax_keyframes")
+                refs = kwargs.get("minimax_refs")
+                out = {}
+                out["minimax_payload"] = PayloadBox(payload)
+                return out
+
+        supported, reason = h3_payload._legacy_api_is_supported(
+            LegacyH3, LegacyH3.extra_conds
+        )
+        self.assertTrue(supported, reason)
+
+        kfv, rfv, kfa, rfa = object(), object(), object(), object()
+        wrapped = h3_payload._make_legacy_wrapper(LegacyH3.extra_conds)
+        out = wrapped(
+            LegacyH3(),
+            {
+                "minimax_keyframes": [{"latent": kfv, "audio_latent": kfa}],
+                "minimax_refs": [{"latent": rfv, "audio_latent": rfa}],
+                "minimax_frame_count": 124,
+            },
+        )
+        payload = out["minimax_payload"].cond
+        self.assertEqual(payload["cond_video_latents"], [kfv, rfv])
+        self.assertEqual(payload["cond_audio_latents"], [kfa, rfa])
+        self.assertEqual(payload["frame_count"], 124)
+        self.assertEqual(payload["unrelated"], "preserved")
+
+    def test_legacy_probe_rejects_unknown_payload_shape(self):
+        class UnknownH3:
+            def extra_conds(self, **kwargs):
+                return {}
+
+        supported, reason = h3_payload._legacy_api_is_supported(
+            UnknownH3, UnknownH3.extra_conds
+        )
+        self.assertFalse(supported)
+        self.assertIn("unrecognized legacy", reason)
+
 if __name__ == "__main__":
     unittest.main()
