@@ -1411,6 +1411,10 @@ function renderR2vCommonPopoverContent(body, editor) {
     });
 }
 
+export function r2vReferenceSlotTitle(label) {
+    return t("ref.clickUploadMove", { label: String(label || "") });
+}
+
 function renderR2vRefSlot(el, ref, slot, index, editor) {
     const label = r2vSlotLabel(editor, index, "picture", slot, ref, ref?.imageFile);
     const has = !!ref?.imageFile;
