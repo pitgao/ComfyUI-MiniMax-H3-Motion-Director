@@ -608,6 +608,11 @@ function renderVideoAssetSlot(ctx, key, index) {
     });
     el.onclick = async (event) => {
         if (event.target.closest?.(".bd-r2v-play,.bd-r2v-dur,.bd-r2v-progress,.bd-r2v-paired-audio,.x,video,audio,button")) return;
+        if (item?.videoFile && event.target.closest?.(".bd-r2v-thumb")) {
+            el.querySelector(".bd-r2v-play")?.click();
+            return;
+        }
+        if (item?.videoFile || item?.previewImageUrl || item?.previewImageFile || item?.linked) return;
         try {
             const descriptor = await upload("video");
             if (!descriptor) return;
@@ -643,6 +648,12 @@ function renderAudioAssetSlot(ctx, key, index) {
     });
     el.onclick = async (event) => {
         if (event.target.closest?.(".bd-r2v-play,.bd-r2v-dur,.bd-r2v-progress,.x,video,audio,button")) return;
+        if (item?.audioFile || item?.fileName) {
+            if (event.target.closest?.(".bd-r2v-thumb")) {
+                el.querySelector(".bd-r2v-play")?.click();
+            }
+            return;
+        }
         try {
             const descriptor = await upload("audio");
             if (!descriptor) return;
