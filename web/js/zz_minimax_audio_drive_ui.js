@@ -561,7 +561,11 @@ function decorateCard(card, ctx) {
         }
         setAudioRole(timeline, scope, audio.id, patch, options);
         if (select.value !== AUDIO_ROLE_REFERENCE) forceGeneratedAudio(editor);
+        // Refresh synchronously from the just-written role state. Do not rely on
+        // the outer Director's debounced timeline serialization to paint this UI.
+        ctx.refreshTimeline?.();
         commit(editor, node);
+        ctx.refreshTimeline?.();
         schedule(node);
     });
     card.appendChild(select);
@@ -791,7 +795,12 @@ export function mountMixedAudioRoleUi({ timeline, segment, segmentIndex, contain
     const ctx = { timeline, scope, audios, options, editor, node: null, segmentSec };
     const audioSection = container.querySelector(".bd-batch-audios")?.parentElement;
     if (!audioSection) return false;
-    refreshTimeline = () => renderTimeline(audioSection, ctx);
+    refreshTimeline = () => {
+        // Recompute duration from the live segment before laying out drive blocks.
+        // Mixed stores duration in seconds (unlike the native batch frame fields).
+        ctx.segmentSec = segmentDuration(editor, segment);
+        renderTimeline(audioSection, ctx);
+    };
     ctx.refreshTimeline = refreshTimeline;
     const cards = Array.from(audioSection.querySelectorAll(".bd-batch-audio[data-mixed-audio-index]"));
     for (const card of cards) {
