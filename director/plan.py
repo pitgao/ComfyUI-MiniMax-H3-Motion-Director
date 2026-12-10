@@ -103,6 +103,8 @@ class SegmentPlan:
     # Consumer-side link from timeline Segment N-1. None preserves legacy
     # workflows that only have the global Motion/Audio Context widgets.
     context_link: ContextLink | None = None
+    # Mixed R2V H3-native first/last frame bindings; separate from Picture refs.
+    mixed_frame_anchors: dict = field(default_factory=dict)
 
     @property
     def frame_count(self) -> int:
