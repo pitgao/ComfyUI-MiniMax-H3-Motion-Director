@@ -692,6 +692,10 @@ def execute_director_plan_core(
                 f"nominal visible output = {target_len} frames"
             )
 
+        if bool(getattr(seg, "reground", False)) and timeline_slot > 0 and not apply_visual_context:
+            warning_messages.append(
+                f"S{timeline_slot + 1}: Re-ground is marked but visual Motion Context is off; Re-ground ignored."
+            )
         context_entry: CachedMotionContext | None = None
         context_loaded_from_cache = False
         context_span = 0
@@ -704,10 +708,6 @@ def execute_director_plan_core(
                 context_pipeline_active=bool(context_pipeline_active),
                 apply_visual_context=bool(apply_visual_context),
             )
-            if bool(getattr(seg, "reground", False)) and timeline_slot > 0 and not apply_visual_context:
-                warning_messages.append(
-                    f"S{timeline_slot + 1}: Re-ground is marked but visual Motion Context is off; Re-ground ignored."
-                )
             if reground_active:
                 reports.append(
                     f"Segment {timeline_slot + 1}: RE-GROUND — Motion Context sourced from chain-root Segment 1 "
