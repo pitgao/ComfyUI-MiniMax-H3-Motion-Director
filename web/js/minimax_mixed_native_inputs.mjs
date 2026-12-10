@@ -698,7 +698,7 @@ function renderReferenceVideoSection(assets, ctx) {
 }
 
 function renderFrameAnchorSection(assets, ctx) {
-    const { seg, mutate, upload, viewUrl, extractVideoFrame, status, tr } = ctx;
+    const { seg, segmentIndex, segments, mutate, upload, viewUrl, extractVideoFrame, status, tr } = ctx;
     const inputs = ensureInputs(seg);
     inputs.frameAnchors = inputs.frameAnchors && typeof inputs.frameAnchors === "object" ? inputs.frameAnchors : {};
     const panel = r2vSection("H3 首尾帧硬绑定", "");
@@ -729,7 +729,7 @@ function renderFrameAnchorSection(assets, ctx) {
         enabledLabel.append(enabled, document.createTextNode("启用硬绑定"));
         const source = document.createElement("select");
         source.className = "bd-select";
-        for (const pair of [["video", "从参考视频抽帧"], ["image", "上传独立图片"]]) {
+        for (const pair of [["video", "从参考视频抽帧"], ["image", "上传独立图片"], ["anchor", "使用 Anchor Ladder 边界锚点"]]) {
             const option = document.createElement("option");
             option.value = pair[0]; option.textContent = pair[1]; source.appendChild(option);
         }
@@ -737,7 +737,28 @@ function renderFrameAnchorSection(assets, ctx) {
         source.onchange = () => mutate(() => { ensureInputs(seg).frameAnchors[edge].source = source.value; });
         row.append(title, enabledLabel, source);
 
-        if (source.value === "video") {
+        if (source.value === "anchor") {
+            const boundary = document.createElement("select");
+            boundary.className = "bd-select";
+            for (let index = 0; index <= (segments?.length || 0); index += 1) {
+                const option = document.createElement("option");
+                option.value = String(index);
+                option.textContent = "Anchor 边界 " + (index + 1);
+                boundary.appendChild(option);
+            }
+            const fallback = segmentIndex + (edge === "last" ? 1 : 0);
+            boundary.value = String(Math.max(0, Math.min(segments?.length || 0, Number(config.boundaryIndex ?? fallback))));
+            boundary.onchange = () => mutate(() => {
+                const target = ensureInputs(seg).frameAnchors[edge];
+                target.boundaryIndex = Number(boundary.value);
+                target.source = "anchor";
+            });
+            row.appendChild(boundary);
+            const note = document.createElement("span");
+            note.className = "bd-meta";
+            note.textContent = "从对应 Anchor Ladder 边界图像进行 H3 硬帧绑定";
+            row.appendChild(note);
+        } else if (source.value === "video") {
             const videos = Array.isArray(inputs.referenceVideos) ? inputs.referenceVideos : [];
             const selector = document.createElement("select");
             selector.className = "bd-select";
@@ -794,7 +815,7 @@ function renderFrameAnchorSection(assets, ctx) {
             });
             row.appendChild(choose);
         }
-        if (config.image?.imageFile) {
+        if (source.value !== "anchor" && config.image?.imageFile) {
             const preview = document.createElement("img");
             preview.src = viewUrl(config.image);
             preview.alt = edge === "first" ? "首帧绑定预览" : "尾帧绑定预览";
