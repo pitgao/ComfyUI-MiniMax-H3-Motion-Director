@@ -152,6 +152,10 @@ class DirectorPlan:
     global_ref_audios: list[SegmentRefAudio] = field(default_factory=list)
     # Populated by the executor before any persistent cache access.
     cache_settings: dict | None = None
+    # Runtime Anchor Ladder state, parsed from timeline_data["anchors"].
+    anchors: object | None = None
+    anchors_root: str = ""
+    anchor_leads: dict = field(default_factory=dict)
 
     @property
     def segment_count(self) -> int:
