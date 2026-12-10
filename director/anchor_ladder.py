@@ -1264,22 +1264,25 @@ def expand_segment_prompt(
 # synthetic render segment
 # --------------------------------------------------------------------------- #
 def build_anchor_segment(plan, item: AnchorItem):
-    """A standalone, source-free ``r2v`` segment that renders one anchor chunk.
-
-    It borrows the references of the segment that *opens* on this boundary (or
-    the previous segment for the closing boundary) but carries no context link,
-    no continuity and no source clip, so it renders as a fresh standalone shot.
-    """
-    from .plan import SegmentPlan  # local import: plan.py imports this module
-    from .plan import SEGMENT_KIND_GENERATE  # type: ignore[attr-defined]
+    """Build a standalone R2V segment used to render one boundary anchor."""
+    from .plan import SegmentPlan
 
     segments = list(getattr(plan, "segments", []) or [])
     if not segments:
         raise ValueError("anchor ladder: plan has no segments")
-    owner_index = min(item.index, len(segments) - 1)
+    owner_index = min(int(item.index), len(segments) - 1)
     owner = segments[owner_index]
+    # In Mixed timelines prefer an adjacent R2V owner so the anchor inherits
+    # the same character/reference pictures as the fill segment.
+    if getattr(owner, "task_key", "") != "r2v":
+        candidates = sorted(
+            (seg for seg in segments if getattr(seg, "task_key", "") == "r2v"),
+            key=lambda seg: abs(int(getattr(seg, "timeline_index", seg.index)) - owner_index),
+        )
+        if candidates:
+            owner = candidates[0]
     offset = 1000 + int(item.index)
-    return SegmentPlan(
+    segment = SegmentPlan(
         index=offset,
         start_frame=0,
         end_frame=int(item.chunk_frames),
@@ -1297,10 +1300,10 @@ def build_anchor_segment(plan, item: AnchorItem):
         ref_videos=[],
         negative_prompt=getattr(owner, "negative_prompt", "") or "",
         ui_index=offset,
-        anchor_index=int(item.index),
-        seed_override=int(item.seed),
-        kind=SEGMENT_KIND_GENERATE,
     )
+    segment.anchor_index = int(item.index)
+    segment.seed_override = int(item.seed)
+    return segment
 
 
 def _anchor_refs(plan, owner, item: AnchorItem) -> list:
