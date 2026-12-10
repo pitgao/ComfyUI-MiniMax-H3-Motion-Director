@@ -26,3 +26,5 @@ jobs:
         run: |
           find web -type f \( -name '*.mjs' -o -name '*.js' \) -print0 |
             xargs -0 -r -n1 node --check
+      - name: Run Mixed R2V contract tests
+        run: python -m unittest discover -s tests -p 'test_mixed_r2v_anchor_contract.py' -v
