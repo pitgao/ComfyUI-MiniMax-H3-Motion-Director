@@ -1270,6 +1270,30 @@ def execute_director_plan_core(
             reports.append(
                 f"Anchor Ladder ({plan.anchors.mode}): reused {len(anchor_tensors)} cached boundary image(s)."
             )
+        if bool(getattr(plan.anchors, "pre_roll_only", False)) or only_indices:
+            storyboard = anchor_ladder.storyboard_frames(anchor_tensors)
+            if storyboard is None or int(storyboard.shape[0]) <= 0:
+                raise RuntimeError(
+                    "Anchor Ladder pre-roll produced no usable boundary images. "
+                    "Check the anchor render warnings and the ComfyUI queue log."
+                )
+            sheet = anchor_ladder.write_contact_sheet(
+                anchor_tensors,
+                items=plan.anchors.items,
+                dest=str(anchor_root / "storyboard_contact_sheet.png"),
+            )
+            reports.append(
+                f"Anchor Ladder pre-roll complete: {len(anchor_tensors)} boundary pose(s), "
+                f"{int(storyboard.shape[0])} storyboard frames."
+                + (f" Contact sheet: {sheet}" if sheet else "")
+                + " Review/approve/re-roll the poses, then run again with fill rendering enabled."
+            )
+            report_text = "\n".join(
+                [str(line) for line in reports]
+                + [f"WARNING: {line}" for line in warning_messages]
+            )
+            return storyboard, [], [], report_text
+
         anchor_ladder.apply_injection(
             plan, anchor_tensors, reports=reports, warnings=warning_messages,
         )
