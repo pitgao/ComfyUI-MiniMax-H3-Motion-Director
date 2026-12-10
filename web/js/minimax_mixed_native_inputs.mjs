@@ -34,6 +34,7 @@ function ensureNativeStyles() {
 .mmx-mixed-result-range{font-size:10px;color:#9aa5ad;white-space:nowrap;text-align:center}
 .mmx-mixed-result-advanced .bd-select,.mmx-mixed-result-advanced input{min-width:0;width:100%;box-sizing:border-box}
 .mmx-mixed-result-advanced input{background:#181818;border:1px solid #333;border-radius:4px;color:#eee;padding:5px 7px}
+.mmx-mixed-frame-anchor{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 0;border-top:1px solid #333}.mmx-mixed-frame-anchor>b{min-width:170px}.mmx-mixed-frame-anchor input[type=text]{min-width:120px;max-width:180px;background:#181818;border:1px solid #333;border-radius:4px;color:#eee;padding:5px 7px}.mmx-mixed-frame-anchor .bd-select{max-width:210px}.mmx-mixed-frame-anchor img{flex:0 0 auto}
 @media(max-width:760px){.mmx-mixed-root .mmx-mixed-continuity-panel{gap:7px!important}.mmx-mixed-result-advanced{grid-template-columns:1fr 90px}.mmx-mixed-result-advanced .bd-btn{grid-column:auto}}
 `;
     document.head.appendChild(style);
