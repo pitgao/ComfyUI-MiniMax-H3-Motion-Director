@@ -19,6 +19,7 @@ from .mixed_schema import (
     expand_run_selection,
     mixed_visible_frame_count,
     normalize_mixed_segments,
+    paired_video_audio_items,
 )
 
 
@@ -98,34 +99,6 @@ def _load_source_clip(
     if clip is None or int(clip.shape[0]) <= 0:
         raise ValueError("Source Video required: selected source range could not be decoded.")
     return clip
-
-
-def _paired_video_audio_items(video_items: Any) -> list[dict[str, Any]]:
-    """Translate Mixed video-slot paired audio into the official ref-video-audio schema."""
-    out: list[dict[str, Any]] = []
-    for video_item in video_items or []:
-        if not isinstance(video_item, Mapping):
-            continue
-        paired_path = str(
-            video_item.get("pairedAudioFile")
-            or video_item.get("paired_audio_file")
-            or ""
-        ).strip()
-        if not paired_path:
-            continue
-        video_index = int(video_item.get("index", video_item.get("slot", len(out))))
-        out.append({
-            "index": video_index,
-            "audioFile": paired_path,
-            "assetId": str(
-                video_item.get("pairedAudioAssetId")
-                or video_item.get("paired_audio_asset_id")
-                or f"paired-video-audio-{video_item.get('assetId') or video_item.get('id') or video_index}"
-            ),
-            "type": video_item.get("pairedAudioType") or video_item.get("type") or "input",
-            "subfolder": video_item.get("pairedAudioSubfolder") or "",
-        })
-    return out
 
 
 def build_mixed_director_plan(
@@ -246,7 +219,7 @@ def build_mixed_director_plan(
             # H3 accepts the soundtrack paired with each reference video through
             # a separate ref_video_audios payload. Keep the video slot index so
             # the official node can associate the exact audio with its video.
-            ref_video_audios = _load_ref_audios(_paired_video_audio_items(video_items))
+            ref_video_audios = _load_ref_audios(paired_video_audio_items(video_items))
             frame_anchors = {}
             anchor_config = inputs.get("frameAnchors") or {}
             for edge in ("first", "last"):
