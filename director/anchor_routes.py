@@ -318,8 +318,8 @@ def _picture_count(source) -> int:
     return 0
 
 
-def _segment_frames(seg: dict) -> int:
-    for key in ("length", "frameCount", "frames"):
+def _segment_frames(seg: dict, fps: float = 24.0) -> int:
+    for key in ("length", "frameCount", "frame_count", "frames"):
         try:
             value = int(seg.get(key) or 0)
         except (TypeError, ValueError):
@@ -327,14 +327,28 @@ def _segment_frames(seg: dict) -> int:
         if value > 0:
             return value
     try:
-        return max(0, int(seg.get("end") or 0) - int(seg.get("start") or 0))
+        start = int(seg.get("start") or 0)
+        end = int(seg.get("end") or 0)
+        if end > start:
+            return end - start
     except (TypeError, ValueError):
-        return 0
+        pass
+    try:
+        duration = float(seg.get("duration") or seg.get("durationSec") or 0)
+    except (TypeError, ValueError):
+        duration = 0.0
+    return max(0, round(duration * max(0.001, float(fps or 24.0))))
 
 
 def _as_int(value, fallback: int = 0) -> int:
     try:
         return int(value)
+    except (TypeError, ValueError):
+        return fallback
+
+def _as_float(value, fallback: float = 0.0) -> float:
+    try:
+        return float(value)
     except (TypeError, ValueError):
         return fallback
 
@@ -372,7 +386,13 @@ def anchors_plan(node_id: str, timeline: dict, *, width: int, height: int,
         global_refs = (timeline.get("global") or {}).get("refs")
         pictures = _picture_count(global_refs)
         for seg in segments:
-            pictures = max(pictures, _picture_count(seg.get("refs")))
+            inputs = seg.get("inputs") if isinstance(seg.get("inputs"), dict) else {}
+            pictures = max(
+                pictures,
+                _picture_count(seg.get("refs")),
+                _picture_count(inputs.get("pictures")),
+                _picture_count(inputs.get("identityPictures")),
+            )
     pictures = min(9, pictures)
 
     chunk_frames = plan.chunk_frames if plan is not None else anchor_ladder.DEFAULT_CHUNK_FRAMES
@@ -385,7 +405,7 @@ def anchors_plan(node_id: str, timeline: dict, *, width: int, height: int,
     worst_tokens = 0
     worst_frames = 0
     for seg in segments:
-        frames = _segment_frames(seg)
+        frames = _segment_frames(seg, _as_float(timeline.get('frameRate') or timeline.get('fps'), 24.0))
         if seg.get("contextLink") or seg.get("context_link"):
             frames += max(0, _as_int(context_frames, DEFAULT_CONTEXT_FRAMES))
         tokens = (
