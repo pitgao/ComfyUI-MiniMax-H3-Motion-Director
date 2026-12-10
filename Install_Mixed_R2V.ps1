@@ -106,7 +106,7 @@ try {
 
     # 如果脚本直接从当前活动插件目录运行，先复制到临时目录，
     # 避免后续 Move-Item 备份活动目录时把安装源一起移走。
-    $ResolvedSource = [System.IO.Path]::GetFullPath($SourceDir).TrimEnd("\", "/")
+    $ResolvedSource = [System.IO.Path]::GetFullPath($SourceDir).TrimEnd([char[]]@([char]92, [char]47))
     $ResolvedPlugin = [System.IO.Path]::GetFullPath($PluginDir).TrimEnd("\", "/")
     $SourceIsInsidePlugin = (
         $ResolvedSource.Equals($ResolvedPlugin, [System.StringComparison]::OrdinalIgnoreCase) -or
