@@ -94,7 +94,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\Install_Mixed_R2V.ps1
 
 `E:\Programs\ComfyUImodels\custom_nodes\ComfyUI-MiniMax-H3-Motion-Director`
 
-5. 脚本会把当前活动插件目录备份为 `.pre_mixed_r2v_时间戳`，不会覆盖或删除已有的 `.disabled` 原版备份。
+5. 脚本会把当前活动插件目录备份为 `.pre_mixed_r2v_时间戳.disabled`，不会覆盖或删除已有的 `.disabled` 原版备份。
 6. 重新启动 ComfyUI。
 
 脚本不会升级 Python、PyTorch、CUDA、ComfyUI，也不会移动或修改模型文件。
