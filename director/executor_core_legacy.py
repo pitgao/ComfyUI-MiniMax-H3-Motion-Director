@@ -262,7 +262,7 @@ def _build_minimax_inputs(
         if not ref_images:
             ref_images = None
         ref_videos = ref_videos_to_dict(getattr(seg, "ref_videos", None) or [])
-        if not ref_videos:
+        if not ref_videos and getattr(seg, "mixed_reference_video_enabled", True) is not False:
             nframes = max(5, int(getattr(seg, "frame_count", 0) or plan.total_frames or 124))
             ref_video = reference_video_for_segment(plan, seg, num_frames=nframes)
             if ref_video is not None and ref_video.shape[0] > 0:
