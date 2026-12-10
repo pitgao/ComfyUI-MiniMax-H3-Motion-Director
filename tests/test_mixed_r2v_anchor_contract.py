@@ -90,6 +90,7 @@ class MixedR2VAnchorContractTests(unittest.TestCase):
     def test_selective_run_does_not_add_chain_root_without_reground(self):
         segments = self._segments()
         segments[2]["reground"] = False
+        segments[1]["continuity"] = {"visual": False, "audio": False}
         self.assertEqual(collect_dependency_indices(segments, 2), (1,))
         self.assertEqual(expand_run_selection(segments, [2]), (1, 2))
 
