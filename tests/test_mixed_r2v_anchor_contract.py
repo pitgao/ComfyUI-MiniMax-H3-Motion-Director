@@ -28,12 +28,12 @@ from motion_director_test_package.director.anchor_ladder import (
 )
 from motion_director_test_package.director.context_links import resolve_reground_context_source
 from motion_director_test_package.director.mixed_schema import collect_dependency_indices, expand_run_selection
-from motion_director_test_package.director.mixed_plan import _paired_video_audio_items
+from motion_director_test_package.director.mixed_schema import paired_video_audio_items
 
 
 class MixedR2VAnchorContractTests(unittest.TestCase):
     def test_mixed_video_paired_audio_maps_to_official_slot_schema(self):
-        rows = _paired_video_audio_items([
+        rows = paired_video_audio_items([
             {"index": 0, "assetId": "video-a", "pairedAudioFile": "music/voice.wav",
              "pairedAudioAssetId": "audio-a", "pairedAudioSubfolder": "music"},
             {"index": 1, "assetId": "video-b", "videoFile": "clip.mp4"},
