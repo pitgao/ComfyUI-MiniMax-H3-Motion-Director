@@ -60,6 +60,18 @@ Mixed 时间线每个片段边界增加 Re-ground 控制。启用后，在视觉
 
 Selective Run 的依赖闭包会包含链首片段。
 
+## H3 运行时兼容
+
+插件不再依赖固定的 ComfyUI 版本号判断 H3 兼容性。启动时会检查官方 H3 节点签名、关键帧/参考素材 Payload 合并行为，以及 PackedLayout 的实际结构。
+
+- 官方原生能力通过行为探测后直接使用，不重复安装补丁；
+- 仅在识别到受支持的旧版接口时安装兼容包装；
+- 包装带稳定标记，重复初始化或模块重载不会重复叠加；
+- 发现其他插件的未知包装或官方接口无法识别时，会停止不安全的修改；
+- 官方节点调用按当前 `execute()` 签名适配；若参考视频、音频或关键帧输入不再受支持，会明确报错，不会静默丢弃素材。
+
+启动日志会显示当前 PackedLayout 和 Payload 的实际兼容模式。详细设计见 [H3_RUNTIME_COMPAT.md](docs/H3_RUNTIME_COMPAT.md)。
+
 ## 缓存
 
 - 原视频抽帧：源视频身份、帧索引、时间、提取图片 tensor hash；
@@ -93,7 +105,7 @@ CI 检查包含：
 
 - Python 源码 `compileall`；
 - Web 前端 `.js` / `.mjs` 语法检查；
-- Mixed Re-ground、Selective Run 依赖、Anchor Ladder 规划和缓存指纹单元测试。
+- Mixed Re-ground、Selective Run 依赖、Anchor Ladder 规划和缓存指纹单元测试；\n- H3 Payload 原生合并行为、关键帧/参考顺序及幂等包装测试。
 
 这些检查不等同于在用户机器上执行真实 H3 视频生成。安装后建议先用 5 秒小片段测试：
 1. 只启用视频抽帧，确认首尾帧预览正确；
