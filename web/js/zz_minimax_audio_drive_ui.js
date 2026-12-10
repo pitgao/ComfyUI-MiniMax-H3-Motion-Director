@@ -762,6 +762,36 @@ function syncRv2v(editor, node) {
     return stale;
 }
 
+/**
+ * Mixed adapter reuses the native audio-role controls, waveform editor and drive timeline.
+ * Only the segment/asset data bridge differs from the original R2V editor.
+ */
+export function mountMixedAudioRoleUi({ timeline, segment, segmentIndex, container, onChange }) {
+    if (!timeline || !segment || !container || String(segment.mode || "").toLowerCase() !== "r2v") return false;
+    ensureStyle();
+    ensureAudioRoleState(timeline);
+    const scope = audioRoleScopeKey(segment, segmentIndex);
+    const items = Array.isArray(segment.inputs?.referenceAudios) ? segment.inputs.referenceAudios : [];
+    const audios = items.map((item, order) => {
+        const slot = Number(item?.index ?? order);
+        const id = String(item?.assetId || item?.asset_id || ("audio-" + slot));
+        return { id, tag: "<Audio " + (slot + 1) + ">", item: { ...item, assetId: id, audioFile: item?.audioFile || item?.fileName || "" }, slot };
+    }).filter((audio) => audio.id && audio.item.audioFile);
+    const editor = { timeline, flushTimelineSync() { onChange?.(); }, updateSegmentContinuityUI() {} };
+    const options = { global: false };
+    const segmentSec = segmentDuration(editor, segment);
+    const ctx = { timeline, scope, audios, options, editor, node: null, segmentSec };
+    const audioSection = container.querySelector(".bd-batch-audios")?.parentElement;
+    if (!audioSection) return false;
+    const cards = Array.from(audioSection.querySelectorAll(".bd-batch-audio[data-mixed-audio-index]"));
+    for (const card of cards) {
+        const slot = Number(card.dataset.mixedAudioIndex);
+        const audio = audios.find((item) => item.slot === slot);
+        if (audio) decorateCard(card, { ...ctx, audio });
+    }
+    renderTimeline(audioSection, ctx);
+    return true;
+}
 function syncAudioRoleUi(node) {
     const editor = node?._minimaxEditor;
     if (!editor?.timeline || !editor?.root) return false;
