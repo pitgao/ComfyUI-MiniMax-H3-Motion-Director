@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import logging
 import time
+import folder_paths
 from typing import Any
 
 import torch
@@ -85,6 +86,7 @@ from .audio_export import (
     empty_audio_dict,
     resolve_audio_mode,
 )
+from .cache_path import cache_root
 from .segment_runtime import (
     frames_label,
     load_source_bridge_clip,
@@ -575,6 +577,7 @@ def execute_director_plan_core(
             phase="prepare", phase_value=0, phase_max=1, **meta,
         )
         target_len = max(1, int(seg.frame_count or plan.total_frames or 124))
+        segment_seed = int(getattr(seg, "seed_override", seed))
         timeline_slot = int(seg.timeline_index)
         stage_times = segment_stage_timings.setdefault(timeline_slot, {})
         source_bridge_active = timeline_slot in source_bridge_consumer_slots
@@ -896,7 +899,7 @@ def execute_director_plan_core(
         _h3_sample_started = time.perf_counter()
         try:
             samples = sample_single_stage(
-                model=model, positive=positive, negative=negative, latent=latent, seed=seed,
+                model=model, positive=positive, negative=negative, latent=latent, seed=segment_seed,
                 cfg=cfg, steps=steps, sampler_name=sampler, scheduler=scheduler,
                 shift_video=shift_video, shift_audio=shift_audio,
                 external_sampler=external_sampler, external_sigmas=external_sigmas,
@@ -961,7 +964,7 @@ def execute_director_plan_core(
             vae=vae,
             positive=positive,
             negative=negative,
-            seed=seed,
+            seed=segment_seed,
             cfg=cfg,
             first_steps=int(external_steps or steps),
             sampler_name=sampler,
@@ -1137,7 +1140,7 @@ def execute_director_plan_core(
         if clear_vram_between_segments:
             cleanup_segment_vram(enabled=True)
         reports.append(
-            f"Segment {ui_idx + 1}/{timeline_seg_total}: {task_hint} ({target_len} frames, seed={seed})"
+            f"Segment {ui_idx + 1}/{timeline_seg_total}: {task_hint} ({target_len} frames, seed={segment_seed})"
         )
         generated_indices.add(int(seg.index))
         diag = boundary_diagnostics[timeline_slot]
@@ -1236,6 +1239,40 @@ def execute_director_plan_core(
             ui_idx + 1, timeline_seg_total, target_len, seg.task_key,
         )
         return chunk, audio_dict
+
+    # Mixed / Director Anchor Ladder: render boundary poses before fill segments.
+    if plan.anchors is not None and getattr(plan.anchors, "enabled", False):
+        from . import anchor_ladder
+
+        anchor_cache = cache_root(
+            folder_paths.get_output_directory(),
+            "minimax_seg_cache",
+            node_id or "unknown",
+        )
+        anchor_root = anchor_cache / "anchors"
+        anchor_root.mkdir(parents=True, exist_ok=True)
+        plan.anchors_root = str(anchor_root)
+        only_indices = tuple(getattr(plan.anchors, "only_indices", ()) or ())
+        if bool(getattr(plan.anchors, "render_pass", True)) or only_indices:
+            anchor_tensors = anchor_ladder.run_anchor_pass(
+                plan,
+                root=anchor_root,
+                render=lambda anchor_segment: _run_one_segment(anchor_segment, progress_index=0)[0],
+                reports=reports,
+                warnings=warning_messages,
+                only=only_indices or None,
+                force=bool(getattr(plan.anchors, "force_render", False)),
+            )
+        else:
+            anchor_tensors = anchor_ladder.load_anchor_tensors(
+                plan, root=anchor_root, warnings=warning_messages,
+            )
+            reports.append(
+                f"Anchor Ladder ({plan.anchors.mode}): reused {len(anchor_tensors)} cached boundary image(s)."
+            )
+        anchor_ladder.apply_injection(
+            plan, anchor_tensors, reports=reports, warnings=warning_messages,
+        )
 
     for seg in all_segments:
         if seg.index in run_indices:
