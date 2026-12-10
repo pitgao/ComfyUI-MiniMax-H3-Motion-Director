@@ -213,12 +213,23 @@ def build_mixed_director_plan(
                 config = anchor_config.get(edge) if isinstance(anchor_config, Mapping) else None
                 if not isinstance(config, Mapping) or not config.get("enabled", False):
                     continue
+                source_kind = str(config.get("source") or "upload").strip().lower()
+                if source_kind in {"anchor", "anchor_ladder"}:
+                    frame_anchors[edge] = {
+                        "source": "anchor_ladder",
+                        "boundary_index": int(config.get("boundaryIndex", index + (1 if edge == "last" else 0))),
+                        "asset_id": str(config.get("assetId") or ""),
+                        "frame_index": None,
+                        "time_sec": None,
+                        "source_video": "",
+                    }
+                    continue
                 source = config.get("image") or config.get("frame") or {}
                 anchor_ref = _static_image_ref(source, 0 if edge == "first" else 1)
                 if anchor_ref is not None:
                     frame_anchors[edge] = {
                         "tensor": anchor_ref.tensor[:1].clone(),
-                        "source": str(config.get("source") or "upload"),
+                        "source": source_kind,
                         "asset_id": str(config.get("sourceVideoAssetId") or source.get("sourceAssetId") or source.get("assetId") or source.get("asset_id") or ""),
                         "frame_index": config.get("frameIndex", source.get("frameIndex")),
                         "time_sec": config.get("timeSec", source.get("timeSec")),
