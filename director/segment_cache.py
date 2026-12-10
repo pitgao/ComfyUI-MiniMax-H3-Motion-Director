@@ -59,6 +59,11 @@ def segment_cache_fingerprint(seg: SegmentPlan, plan: DirectorPlan) -> dict[str,
         f"vid{getattr(v, 'index', i)}:{(getattr(v, 'video_file', '') or '')}"
         for i, v in enumerate(getattr(seg, "ref_videos", None) or [])
     )
+    ref_video_audio_files = sorted(
+        f"vid-aud{getattr(a, 'index', i)}:{(getattr(a, 'audio_file', '') or '')}:"
+        f"{getattr(a, 'asset_id', '')}:{tensor_fingerprint(getattr(a, 'audio', {}).get('waveform') if isinstance(getattr(a, 'audio', None), dict) else None)}"
+        for i, a in enumerate(getattr(seg, "ref_video_audios", None) or [])
+    )
     ref_video_file = (
         seg.reference_video_meta.get("videoFile")
         or seg.reference_video_meta.get("fileName")
@@ -86,6 +91,7 @@ def segment_cache_fingerprint(seg: SegmentPlan, plan: DirectorPlan) -> dict[str,
         ],
         "ref_audios": ref_audio_files,
         "ref_videos": ref_video_files,
+        "ref_video_audios": ref_video_audio_files,
         "mixed_reference_video_enabled": bool(getattr(seg, "mixed_reference_video_enabled", True)),
         "mixed_frame_anchor_pipeline": "mixed_r2v_native_guides_v1",
         "mixed_frame_anchors": {
