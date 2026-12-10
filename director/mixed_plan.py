@@ -196,14 +196,34 @@ def build_mixed_director_plan(
 
         elif mode == "r2v":
             refs = _load_refs(inputs.get("pictures") or inputs.get("refs") or [])
+            ref_video_enabled = bool(inputs.get("referenceVideoEnabled", True))
             ref_videos = _load_ref_videos(
-                inputs.get("referenceVideos")
-                or inputs.get("refVideos")
-                or inputs.get("ref_videos")
-                or [],
+                (
+                    inputs.get("referenceVideos")
+                    or inputs.get("refVideos")
+                    or inputs.get("ref_videos")
+                    or []
+                ) if ref_video_enabled else [],
                 mixed,
                 max(5, frame_count),
             )
+            frame_anchors = {}
+            anchor_config = inputs.get("frameAnchors") or {}
+            for edge in ("first", "last"):
+                config = anchor_config.get(edge) if isinstance(anchor_config, Mapping) else None
+                if not isinstance(config, Mapping) or not config.get("enabled", False):
+                    continue
+                source = config.get("image") or config.get("frame") or {}
+                anchor_ref = _static_image_ref(source, 0 if edge == "first" else 1)
+                if anchor_ref is not None:
+                    frame_anchors[edge] = {
+                        "tensor": anchor_ref.tensor[:1].clone(),
+                        "source": str(config.get("source") or "upload"),
+                        "asset_id": str(source.get("assetId") or source.get("asset_id") or ""),
+                        "frame_index": config.get("frameIndex"),
+                        "time_sec": config.get("timeSec"),
+                        "source_video": str(config.get("sourceVideo") or ""),
+                    }
             ref_audios = _load_ref_audios(
                 inputs.get("referenceAudios")
                 or inputs.get("refAudios")
@@ -245,6 +265,7 @@ def build_mixed_director_plan(
             refs=refs,
             ref_audios=ref_audios,
             ref_videos=ref_videos,
+            mixed_frame_anchors=frame_anchors if mode == "r2v" else {},
             source_clip=source_clip,
             context_link=context_link,
         )
