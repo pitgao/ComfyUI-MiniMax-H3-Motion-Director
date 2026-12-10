@@ -392,6 +392,10 @@ def collect_dependency_indices(
     effective = effective_mixed_continuity(consumer, consumer_index)
     if consumer_index > 0 and (effective["visual"] or effective["audio"]):
         dependencies.add(consumer_index - 1)
+    if consumer_index > 0 and effective["visual"] and bool(consumer.get("reground", consumer.get("reGround", False))):
+        # Re-ground reads the chain root's exported context in addition to the
+        # immediate previous segment's audio/ordering dependency.
+        dependencies.add(0)
 
     return tuple(sorted(dependencies))
 
