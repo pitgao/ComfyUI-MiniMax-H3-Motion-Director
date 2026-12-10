@@ -198,6 +198,7 @@ def _apply_status(root: Path | None, index: int, status: str) -> int:
             chunk_frames=int(existing.get("chunk_frames") or match.group("frames") or 0),
             variant=int(match.group("variant")),
             path=str(path),
+            fingerprint=str(existing.get("fingerprint") or ""),
         )
         anchor_ladder.write_sidecar(path, item, status=status)
         written += 1
