@@ -272,6 +272,9 @@ def build_mixed_director_plan(
         seg.stable_id = str(spec["id"])
         seg.mixed_mode = mode
         seg.mixed_reference_video_enabled = bool((inputs or {}).get("referenceVideoEnabled", True)) if mode == "r2v" else False
+        seg.anchor_prompt = str(spec.get("anchorPrompt") or "")
+        seg.anchor_in = spec.get("anchorIn")
+        seg.anchor_out = spec.get("anchorOut")
         seg.mixed_result_refs = copy.deepcopy(result_refs)
         seg.mixed_dependency_identity = dependency_identity(normalized, index)
         segments.append(seg)
@@ -314,6 +317,8 @@ def build_mixed_director_plan(
         run_indices=parsed_run_indices,
         run_select_enabled=_run_selection_enabled(raw),
     )
+    from .anchor_ladder import parse_anchor_config
+    plan.anchors = parse_anchor_config(mixed, segments)
     plan.mixed_mode = True
     plan.mixed_schema_version = 1
     plan.mixed_segments = normalized
