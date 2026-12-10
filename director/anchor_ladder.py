@@ -1300,6 +1300,7 @@ def build_anchor_segment(plan, item: AnchorItem):
         refs=_anchor_refs(plan, owner, item),
         ref_audios=[],
         ref_videos=list(getattr(owner, "ref_videos", None) or []),
+        reference_tags=dict(getattr(owner, "reference_tags", None) or {}),
         negative_prompt=getattr(owner, "negative_prompt", "") or "",
         ui_index=offset,
         context_link=ContextLink(enabled=False, visual=False, audio=False, explicit=True),
