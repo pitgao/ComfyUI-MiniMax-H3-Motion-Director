@@ -29,37 +29,64 @@ def extract_reference_video_frame(video: dict, *, frame_index=None, time_sec=Non
         metadata = probe_video_file(path)
         fps = float(metadata.get("native_fps") or cap.get(cv2.CAP_PROP_FPS) or 0.0)
         count = int(metadata.get("frame_count") or cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0)
+        probe_method = str(metadata.get("probe_method") or "")
         if fps <= 0 or count <= 0:
             raise ValueError("Reference video has no valid FPS or frame count.")
-        if str(frame_index).lower() == "last":
-            index = count - 1
-        elif time_sec is not None:
-            seconds = float(time_sec)
-            if seconds < 0:
-                raise ValueError("Frame extraction time must be >= 0.")
-            index = int(round(seconds * fps))
-        elif frame_index is not None:
-            index = int(frame_index)
-        else:
-            index = 0
-        if index < 0 or index >= count:
-            raise ValueError(f"Requested source frame {index} is outside 0..{count - 1}.")
-        cap.set(cv2.CAP_PROP_POS_FRAMES, index)
-        ok, bgr = cap.read()
-        if (not ok or bgr is None) and index == count - 1:
-            # Some codecs report a valid frame count but cannot seek to the final
-            # packet. Sequential decoding is the exact fallback for the true tail.
-            cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
-            last = None
-            decoded = 0
-            while True:
-                read_ok, candidate = cap.read()
-                if not read_ok or candidate is None:
-                    break
-                last = candidate
-                decoded += 1
-            if last is not None and decoded >= count:
+
+        is_last = str(frame_index).lower() == "last"
+        if is_last:
+            # Exact ffprobe counts can be seeked directly. Estimated/OpenCV
+            # counts are not trusted for the tail: decode to EOF and use the
+            # actual final decoded source frame.
+            if probe_method not in {"ffprobe_nb_frames", "ffprobe_count_frames"}:
+                cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+                last = None
+                decoded = 0
+                while True:
+                    read_ok, candidate = cap.read()
+                    if not read_ok or candidate is None:
+                        break
+                    last = candidate
+                    decoded += 1
+                if last is None or decoded <= 0:
+                    raise ValueError("Could not decode the true last frame of the original reference video.")
+                count = decoded
+                index = decoded - 1
                 ok, bgr = True, last
+            else:
+                index = count - 1
+                cap.set(cv2.CAP_PROP_POS_FRAMES, index)
+                ok, bgr = cap.read()
+                if not ok or bgr is None:
+                    cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+                    last = None
+                    decoded = 0
+                    while True:
+                        read_ok, candidate = cap.read()
+                        if not read_ok or candidate is None:
+                            break
+                        last = candidate
+                        decoded += 1
+                    if last is None or decoded <= 0:
+                        raise ValueError("Could not decode the true last frame of the original reference video.")
+                    count = decoded
+                    index = decoded - 1
+                    ok, bgr = True, last
+        else:
+            if time_sec is not None:
+                seconds = float(time_sec)
+                if seconds < 0:
+                    raise ValueError("Frame extraction time must be >= 0.")
+                index = int(round(seconds * fps))
+            elif frame_index is not None:
+                index = int(frame_index)
+            else:
+                index = 0
+            if index < 0 or index >= count:
+                raise ValueError(f"Requested source frame {index} is outside 0..{count - 1}.")
+            cap.set(cv2.CAP_PROP_POS_FRAMES, index)
+            ok, bgr = cap.read()
+
         if not ok or bgr is None:
             raise ValueError(f"Could not decode original source frame {index}.")
         rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
