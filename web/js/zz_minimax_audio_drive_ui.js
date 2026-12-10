@@ -777,12 +777,22 @@ export function mountMixedAudioRoleUi({ timeline, segment, segmentIndex, contain
         const id = String(item?.assetId || item?.asset_id || ("audio-" + slot));
         return { id, tag: "<Audio " + (slot + 1) + ">", item: { ...item, assetId: id, audioFile: item?.audioFile || item?.fileName || "" }, slot };
     }).filter((audio) => audio.id && audio.item.audioFile);
-    const editor = { timeline, flushTimelineSync() { onChange?.(); }, updateSegmentContinuityUI() {} };
+    let refreshTimeline = () => {};
+    const editor = {
+        timeline,
+        flushTimelineSync() {
+            onChange?.();
+            refreshTimeline();
+        },
+        updateSegmentContinuityUI() {},
+    };
     const options = { global: false };
     const segmentSec = segmentDuration(editor, segment);
     const ctx = { timeline, scope, audios, options, editor, node: null, segmentSec };
     const audioSection = container.querySelector(".bd-batch-audios")?.parentElement;
     if (!audioSection) return false;
+    refreshTimeline = () => renderTimeline(audioSection, ctx);
+    ctx.refreshTimeline = refreshTimeline;
     const cards = Array.from(audioSection.querySelectorAll(".bd-batch-audio[data-mixed-audio-index]"));
     for (const card of cards) {
         const slot = Number(card.dataset.mixedAudioIndex);
