@@ -1,13 +1,29 @@
-from types import SimpleNamespace
+from pathlib import Path
+from types import ModuleType, SimpleNamespace
+import sys
 import unittest
 
-from director.anchor_ladder import (
+# Load the custom-node package under a stable import name without executing its
+# ComfyUI-facing root __init__.py; these contract tests run outside ComfyUI.
+ROOT = Path(__file__).resolve().parents[1]
+PACKAGE = "motion_director_test_package"
+package = ModuleType(PACKAGE)
+package.__path__ = [str(ROOT)]
+sys.modules.setdefault(PACKAGE, package)
+for child in ("director", "lib"):
+    module_name = f"{PACKAGE}.{child}"
+    if module_name not in sys.modules:
+        module = ModuleType(module_name)
+        module.__path__ = [str(ROOT / child)]
+        sys.modules[module_name] = module
+
+from motion_director_test_package.director.anchor_ladder import (
     anchor_item_fingerprint,
     parse_anchor_config,
     snap_h3_length,
 )
-from director.context_links import resolve_reground_context_source
-from director.mixed_schema import collect_dependency_indices, expand_run_selection
+from motion_director_test_package.director.context_links import resolve_reground_context_source
+from motion_director_test_package.director.mixed_schema import collect_dependency_indices, expand_run_selection
 
 
 class MixedR2VAnchorContractTests(unittest.TestCase):
