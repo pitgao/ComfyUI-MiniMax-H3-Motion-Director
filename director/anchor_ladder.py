@@ -53,7 +53,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
-from ..lib.h3_rate import H3_MODEL_FPS
+# ComfyUI MiniMax H3 runs at 24 frames per second.
+H3_MODEL_FPS = 24.0
 
 log = logging.getLogger("ComfyUI-MiniMax-H3-Motion-Director.director.anchors")
 
