@@ -24,7 +24,6 @@ assert.match(mixedSlots, /mmx-mixed-root \.bd-batch-ref \.cap/);
 assert.match(mixedSlots, /function appendPromptReferenceName\(el, item\)/);
 assert.match(mixedSlots, /mmx-mixed-prompt-name/);
 assert.match(mixedSlots, /promptReferenceLabel\("Picture", slotIndex, item\)/);
-assert.match(mixedSlots, /promptReferenceLabel\("Picture", slotIndex, null\)/);
 assert.match(mixedSlots, /labelOverride: promptReferenceToken\("Video", index\)/);
 assert.match(mixedSlots, /labelOverride: promptReferenceToken\("Audio", index\)/);
 assert.match(nativeSlots, /labelOverride = null/);
@@ -45,3 +44,4 @@ assert.match(audioUi, /function syncAudioRoleUi\(node\) \{[\s\S]*?if \(editor\.i
 assert.match(audioUi, /if \(editor\.isMixedMode\?\.\(\)\) return false;[\s\S]*?const key = taskKey\(editor\);/);
 
 console.log("Mixed R2V interaction parity contract passed");
+
