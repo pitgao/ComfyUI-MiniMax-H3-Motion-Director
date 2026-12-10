@@ -237,8 +237,10 @@ def build_mixed_director_plan(
                         "tensor": anchor_ref.tensor[:1].clone(),
                         "source": source_kind,
                         "asset_id": str(config.get("sourceVideoAssetId") or source.get("sourceAssetId") or source.get("assetId") or source.get("asset_id") or ""),
-                        "frame_index": config.get("frameIndex", source.get("frameIndex")),
-                        "time_sec": config.get("timeSec", source.get("timeSec")),
+                        "frame_index": source.get("frameIndex", config.get("frameIndex")),
+                        "time_sec": source.get("timeSec", config.get("timeSec")),
+                        "requested_frame_index": config.get("frameIndex"),
+                        "requested_time_sec": config.get("timeSec"),
                         "source_video": str(config.get("sourceVideo") or source.get("sourceVideo") or ""),
                     }
             ref_audios = _load_ref_audios(
@@ -336,7 +338,11 @@ def build_mixed_director_plan(
         run_select_enabled=_run_selection_enabled(raw),
     )
     from .anchor_ladder import parse_anchor_config
-    plan.anchors = parse_anchor_config(mixed, segments)
+    plan.anchors = (
+        parse_anchor_config(mixed, segments)
+        if any(seg.task_key == "r2v" for seg in segments)
+        else None
+    )
     plan.mixed_mode = True
     plan.mixed_schema_version = 1
     plan.mixed_segments = normalized
