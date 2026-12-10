@@ -123,7 +123,10 @@ def append_h3_image_guides(positive, latent, *, vae, anchors, context_span: int,
             vae=vae,
             image=image,
         )
-        current_positive, current_latent = _unpack_positive_latent(result)
+        result_args = result.args if hasattr(result, "args") else result
+        if not isinstance(result_args, (tuple, list)) or not result_args:
+            raise RuntimeError("Official MiniMaxH3AddGuide returned an unexpected output.")
+        current_positive = result_args[0]
     return current_positive, current_latent
 
 
