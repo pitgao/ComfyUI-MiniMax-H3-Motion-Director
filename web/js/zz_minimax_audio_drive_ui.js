@@ -814,6 +814,10 @@ export function mountMixedAudioRoleUi({ timeline, segment, segmentIndex, contain
 function syncAudioRoleUi(node) {
     const editor = node?._minimaxEditor;
     if (!editor?.timeline || !editor?.root) return false;
+    // Mixed owns its own timeline/state and mounts this same native UI through
+    // mountMixedAudioRoleUi(). The standalone R2V synchronizer must not sweep
+    // Mixed's panel from editor.root (or try to sync the unrelated base timeline).
+    if (editor.isMixedMode?.()) return false;
     ensureStyle();
     let changed = cleanOldDriveOutput(editor);
     const key = taskKey(editor);
