@@ -3,7 +3,7 @@ import {
     mountMixedUI as mountMixedUIV2,
     parseOrCreateMixedTimeline as parseOrCreateMixedTimelineV2,
     syncMixedGlobalsFromWidgets,
-} from "./minimax_mixed_ui_v2.mjs?boot=mixed_native_v11";
+} from "./minimax_mixed_ui_v2.mjs?boot=mixed_native_v12";
 import { getLocale } from "./minimax_i18n.js";
 import {
     autoScrollDelta,
