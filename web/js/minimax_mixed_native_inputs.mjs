@@ -55,6 +55,14 @@ function descriptorName(item, fallback = "") {
     return String(item?.fileName || item?.name || item?.imageFile || item?.videoFile || item?.audioFile || fallback || "");
 }
 
+// Keep the visible prompt token adjacent to the source filename. This is a UI
+// label only; it never renames or mutates the uploaded asset.
+function promptReferenceLabel(kind, slotIndex, item) {
+    const token = `<${kind} ${slotIndex + 1}>`;
+    const name = descriptorName(item).replace(/\\/g, "/").split("/").pop();
+    return name ? `${token}  ${name}` : token;
+}
+
 function indexed(items) {
     return (items || []).filter(Boolean).map((item, index) => ({ ...item, index }));
 }
@@ -491,7 +499,7 @@ function pictureSlot(ctx, key, item, slotIndex) {
         img.draggable = false;
         const cap = document.createElement("span");
         cap.className = "cap";
-        cap.textContent = descriptorName(item, `${tr("mixed.identity")} ${slotIndex + 1}`);
+        cap.textContent = promptReferenceLabel("Picture", slotIndex, item);
         const x = document.createElement("span");
         x.className = "x";
         x.textContent = "×";
@@ -507,7 +515,7 @@ function pictureSlot(ctx, key, item, slotIndex) {
     } else {
         const cap = document.createElement("span");
         cap.className = "cap";
-        cap.textContent = `${tr("mixed.identity")} ${slotIndex + 1}`;
+        cap.textContent = promptReferenceLabel("Picture", slotIndex, null);
         el.appendChild(cap);
     }
     el.onclick = (event) => {
@@ -605,6 +613,7 @@ function renderVideoAssetSlot(ctx, key, index) {
         r2v: true,
         onRemove: remove,
         onPairedAudio: addPairedAudio,
+        labelOverride: promptReferenceLabel("Video", index, item),
     });
     el.onclick = async (event) => {
         // Match native R2V hit zones: thumbnail plays; the metadata/filename
@@ -647,6 +656,7 @@ function renderAudioAssetSlot(ctx, key, index) {
             values.splice(index, 1);
             seg.inputs[key] = indexed(values);
         }),
+        labelOverride: promptReferenceLabel("Audio", index, item),
     });
     el.onclick = async (event) => {
         // Match native R2V: thumbnail plays; metadata/filename replaces audio.
