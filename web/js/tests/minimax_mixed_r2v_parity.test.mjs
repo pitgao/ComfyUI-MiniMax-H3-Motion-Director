@@ -16,13 +16,17 @@ assert.match(mixedSlots, /if \(event\.target\.closest\?\.\("\.bd-r2v-thumb"\) &&
 assert.match(mixedSlots, /const descriptor = await upload\("video"\);/);
 assert.match(mixedSlots, /const descriptor = await upload\("audio"\);/);
 
-// Mixed keeps token + filename inside the native R2V label element. Native
-// renderer owns the tooltip, avoiding a duplicated filename on hover.
+// Mixed keeps filename first and prompt token second in the native R2V label.
+// The native R2V module also supplies the translated picture-slot tooltip.
 assert.match(mixedSlots, /function promptReferenceToken\(kind, slotIndex\)/);
 assert.match(mixedSlots, /function promptReferenceLabel\(kind, slotIndex, item\)/);
 assert.match(mixedSlots, /function setNativeR2vVisibleLabel\(el, kind, slotIndex, item\)/);
 assert.match(mixedSlots, /const pictureLabel = promptReferenceLabel\("Picture", slotIndex, item\)/);
-assert.match(mixedSlots, /el\.title = tr\("ref\.clickUploadMove", \{ label: pictureLabel \}\)/);
+assert.match(mixedSlots, /el\.title = r2vReferenceSlotTitle\(pictureLabel\)/);
+assert.match(nativeSlots, /export function r2vReferenceSlotTitle\(label\)/);
+assert.match(mixedSlots, /return name \? `\$\{name\}  \$\{token\}` : token/);
+assert.match(mixedSlots, /\.bd-r2v-meta \.tag\{white-space:nowrap/);
+assert.match(mixedSlots, /\.bd-batch-ref \.cap\{white-space:nowrap/);
 assert.match(mixedSlots, /labelOverride: promptReferenceToken\("Video", index\)[\s\S]*?setNativeR2vVisibleLabel\(el, "Video", index, item\)/);
 assert.match(mixedSlots, /labelOverride: promptReferenceToken\("Audio", index\)[\s\S]*?setNativeR2vVisibleLabel\(el, "Audio", index, item\)/);
 assert.doesNotMatch(mixedSlots, /appendPromptReferenceName|mmx-mixed-prompt-name/);
