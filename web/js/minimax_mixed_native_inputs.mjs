@@ -69,7 +69,7 @@ function promptReferenceLabel(kind, slotIndex, item) {
     const token = promptReferenceToken(kind, slotIndex);
     const name = descriptorName(item).replace(/\\/g, "/").split("/").pop();
     const displayToken = token.replace(" ", "\u00a0");
-    return name ? `${name}  ${displayToken}` : displayToken;
+    return name ? `${name} · ${displayToken}` : displayToken;
 }
 
 function setNativeR2vVisibleLabel(el, kind, slotIndex, item) {
