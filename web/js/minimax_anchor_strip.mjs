@@ -20,7 +20,7 @@ import {
     listAnchors,
     nextAnchorSeed,
     planAnchors,
-} from "./minimax_anchor_api.mjs?boot=anchor_ladder_v1";
+} from "./minimax_anchor_api.mjs?boot=anchor_ladder_v2";
 
 const DEFAULT_ANCHORS = {
     mode: "off",
@@ -43,7 +43,7 @@ const DEFAULT_ANCHORS = {
     promptSources: [],
 };
 
-const MODES = ["off", "soft", "hard"];
+const MODES = ["off", "soft"];
 /** Where a boundary pose sits: at the cut, or one second before it. */
 const PLACEMENTS = ["boundary", "lead"];
 /** What a boundary anchor's prompt is built from (director/anchor_ladder.py). */
