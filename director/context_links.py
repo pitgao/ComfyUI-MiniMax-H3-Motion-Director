@@ -163,6 +163,19 @@ def context_link_identity(segment) -> dict[str, Any] | None:
     return link.as_payload() if isinstance(link, ContextLink) else None
 
 
+def resolve_reground_context_source(
+    *,
+    timeline_slot: int,
+    reground: bool,
+    context_pipeline_active: bool,
+    apply_visual_context: bool,
+) -> tuple[int, bool]:
+    """Use chain-root context instead of the previous segment at a Re-ground boundary."""
+    previous_index = int(timeline_slot) - 1
+    active = bool(reground and int(timeline_slot) > 0 and context_pipeline_active and apply_visual_context)
+    return (0, True) if active else (previous_index, False)
+
+
 __all__ = [
     "CONTEXT_LINK_SCHEMA",
     "ContextLink",
@@ -170,4 +183,5 @@ __all__ = [
     "context_link_identity",
     "parse_context_link",
     "resolve_context_link",
+    "resolve_reground_context_source",
 ]
