@@ -1297,7 +1297,7 @@ def build_anchor_segment(plan, item: AnchorItem):
         use_global=False,
         refs=_anchor_refs(plan, owner, item),
         ref_audios=[],
-        ref_videos=[],
+        ref_videos=list(getattr(owner, "ref_videos", None) or []),
         negative_prompt=getattr(owner, "negative_prompt", "") or "",
         ui_index=offset,
     )
@@ -1451,6 +1451,10 @@ def load_anchor_tensors(plan, *, root: Path | str | None, warnings: list[str] | 
         if not anchors.is_selected(item.index):
             continue  # strict selection: off boundaries are neither rendered nor loaded
         path, exact = resolve_item_file(item, root)
+        if path is not None and Path(path).is_file():
+            status = str(read_sidecar(path).get("status") or "").strip().lower()
+            if status == "rejected":
+                path = None
         if path is None or not Path(path).is_file():
             message = (
                 f"Anchor {item.index} is not on disk ({path}); that boundary renders without an anchor."
@@ -1502,6 +1506,10 @@ def run_anchor_pass(
         save_path = resolve_item_path(item, root)
         load_path, exact = resolve_item_file(item, root)
         exists = load_path is not None and Path(load_path).is_file()
+        if exists:
+            status = str(read_sidecar(load_path).get("status") or "").strip().lower()
+            if status == "rejected":
+                exists = False
         if wanted is not None and int(item.index) not in wanted:
             if exists:
                 try:
@@ -1595,6 +1603,8 @@ def apply_injection(
     leads: dict[int, "LeadAnchor"] = {}
     touched = 0
     for seg in getattr(plan, "segments", []) or []:
+        if getattr(plan, "mixed_mode", False) and getattr(seg, "task_key", "") != "r2v":
+            continue
         idx_in = getattr(seg, "anchor_in", None)
         idx_out = getattr(seg, "anchor_out", None)
         idx_lead: int | None = None
