@@ -73,7 +73,11 @@ Anchor Ladder 文件位于 ComfyUI 输出目录下的 `minimax_seg_cache/<node_i
 
 1. 完全退出 ComfyUI Desktop 和 ComfyUI 后端。
 2. 下载并解压本安装包。
-3. 在解压后的根目录运行 `Install_Mixed_R2V.ps1`。
+3. 在解压后的根目录打开 PowerShell，执行：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\\Install_Mixed_R2V.ps1
+```
 4. 默认安装到：
 
 `E:\Programs\ComfyUImodels\custom_nodes\ComfyUI-MiniMax-H3-Motion-Director`
