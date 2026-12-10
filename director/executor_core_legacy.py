@@ -1241,9 +1241,18 @@ def execute_director_plan_core(
         return chunk, audio_dict
 
     # Mixed / Director Anchor Ladder: render boundary poses before fill segments.
-    if plan.anchors is not None and getattr(plan.anchors, "enabled", False):
-        from . import anchor_ladder
-
+    from . import anchor_ladder
+    anchor_tensors = {}
+    anchor_root = None
+    has_anchor_source = any(
+        getattr(seg, "task_key", "") == "r2v"
+        and any(
+            str((item or {}).get("source") or "").lower() in {"anchor", "anchor_ladder"}
+            for item in (getattr(seg, "mixed_frame_anchors", None) or {}).values()
+        )
+        for seg in all_segments
+    )
+    if (plan.anchors is not None and getattr(plan.anchors, "enabled", False)) or has_anchor_source:
         anchor_cache = cache_root(
             folder_paths.get_output_directory(),
             "minimax_seg_cache",
@@ -1252,6 +1261,8 @@ def execute_director_plan_core(
         anchor_root = anchor_cache / "anchors"
         anchor_root.mkdir(parents=True, exist_ok=True)
         plan.anchors_root = str(anchor_root)
+
+    if plan.anchors is not None and getattr(plan.anchors, "enabled", False):
         only_indices = tuple(getattr(plan.anchors, "only_indices", ()) or ())
         if bool(getattr(plan.anchors, "render_pass", True)) or only_indices:
             anchor_tensors = anchor_ladder.run_anchor_pass(
@@ -1297,6 +1308,40 @@ def execute_director_plan_core(
         anchor_ladder.apply_injection(
             plan, anchor_tensors, reports=reports, warnings=warning_messages,
         )
+
+    # A Mixed R2V edge can independently select an Anchor Ladder boundary as
+    # its hard H3 Add Guide image. This works with a freshly rendered anchor or
+    # a previously cached PNG even while the soft Anchor Ladder mode is off.
+    if has_anchor_source and anchor_root is not None:
+        for seg in all_segments:
+            if getattr(seg, "task_key", "") != "r2v":
+                continue
+            for edge, item in (getattr(seg, "mixed_frame_anchors", None) or {}).items():
+                if not isinstance(item, dict) or str(item.get("source") or "").lower() not in {"anchor", "anchor_ladder"}:
+                    continue
+                try:
+                    boundary = int(item.get("boundary_index", 0))
+                except (TypeError, ValueError):
+                    boundary = 0
+                tensor = anchor_tensors.get(boundary)
+                if tensor is None:
+                    for _seed, path in anchor_ladder.scan_anchor_files(boundary, anchor_root):
+                        if str(anchor_ladder.read_sidecar(path).get("status") or "").lower() == "rejected":
+                            continue
+                        try:
+                            tensor = anchor_ladder.anchor_image_tensor(path)
+                            break
+                        except Exception as exc:
+                            log.warning("Mixed R2V anchor boundary %d could not be read: %s", boundary, exc)
+                if tensor is None:
+                    warning_messages.append(
+                        f"Segment {seg.timeline_index + 1}: {edge} hard binding requested Anchor Ladder "
+                        f"boundary {boundary + 1}, but no usable anchor PNG exists."
+                    )
+                    continue
+                item["tensor"] = tensor[:1].clone()
+                item["asset_id"] = f"anchor-ladder:{boundary}"
+                item["source"] = "anchor_ladder"
 
     for seg in all_segments:
         if seg.index in run_indices:
