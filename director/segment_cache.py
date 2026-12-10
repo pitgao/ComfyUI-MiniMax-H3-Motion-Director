@@ -86,6 +86,7 @@ def segment_cache_fingerprint(seg: SegmentPlan, plan: DirectorPlan) -> dict[str,
         ],
         "ref_audios": ref_audio_files,
         "ref_videos": ref_video_files,
+        "mixed_reference_video_enabled": bool(getattr(seg, "mixed_reference_video_enabled", True)),
         "mixed_frame_anchor_pipeline": "mixed_r2v_native_guides_v1",
         "mixed_frame_anchors": {
             edge: {
