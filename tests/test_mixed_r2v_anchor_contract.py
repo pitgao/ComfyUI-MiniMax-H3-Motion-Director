@@ -1,4 +1,5 @@
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import ModuleType, SimpleNamespace
 import sys
 import unittest
@@ -18,9 +19,12 @@ for child in ("director", "lib"):
         sys.modules[module_name] = module
 
 from motion_director_test_package.director.anchor_ladder import (
+    AnchorItem,
     anchor_item_fingerprint,
     parse_anchor_config,
+    read_sidecar,
     snap_h3_length,
+    write_sidecar,
 )
 from motion_director_test_package.director.context_links import resolve_reground_context_source
 from motion_director_test_package.director.mixed_schema import collect_dependency_indices, expand_run_selection
@@ -118,6 +122,23 @@ class MixedR2VAnchorContractTests(unittest.TestCase):
         self.assertEqual(plan.selected_indices, (0, 2))
         self.assertEqual([item.seed for item in plan.items], [900, 901, 902])
         self.assertEqual(snap_h3_length(20), 22)
+
+    def test_anchor_sidecar_keeps_review_status_and_render_fingerprint(self):
+        with TemporaryDirectory() as temp_dir:
+            image_path = Path(temp_dir) / "A00_S900.png"
+            image_path.write_bytes(b"placeholder-png")
+            item = AnchorItem(
+                index=0,
+                seed=900,
+                beat="Opening pose",
+                chunk_frames=22,
+                fingerprint="sha256-test-fingerprint",
+            )
+            write_sidecar(image_path, item, status="approved")
+            sidecar = read_sidecar(image_path)
+            self.assertEqual(sidecar.get("status"), "approved")
+            self.assertEqual(sidecar.get("fingerprint"), "sha256-test-fingerprint")
+            self.assertEqual(sidecar.get("index"), 0)
 
     def test_anchor_fingerprint_changes_when_boundary_prompt_changes(self):
         segments = [
