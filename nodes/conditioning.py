@@ -168,7 +168,7 @@ def append_h3_image_guides(positive, latent, *, vae, anchors, context_span: int,
     except ImportError as exc:
         raise RuntimeError(
             "Mixed R2V frame binding requires the official MiniMaxH3AddGuide node "
-            "provided by ComfyUI 0.48.0 or newer."
+            "available in the installed ComfyUI build."
         ) from exc
     current_positive, current_latent = positive, latent
     frame_indices = {
@@ -241,7 +241,7 @@ def _load_minimax_nodes():
     except ImportError as exc:
         raise RuntimeError(
             "MiniMaxH3MotionDirector requires ComfyUI official MiniMax H3 nodes "
-            "(comfy_extras.nodes_minimax_h3). Upgrade to ComfyUI with PR #15224 merged."
+            "(comfy_extras.nodes_minimax_h3). This ComfyUI build does not expose the required native H3 nodes."
         ) from exc
     return MiniMaxH3ImageToVideo, MiniMaxH3ReferenceToVideo
 
