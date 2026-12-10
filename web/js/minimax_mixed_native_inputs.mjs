@@ -1,5 +1,5 @@
 import { mixedSegmentVisibleFrameCount } from "./minimax_mixed_state.mjs?boot=mixed_native_v8";
-import { renderAudioSlot as renderNativeR2vAudioSlot, renderVideoSlot as renderNativeR2vVideoSlot } from "./minimax_image_batch.js?boot=mixed_native_r2v_v2";
+import { r2vReferenceSlotTitle, renderAudioSlot as renderNativeR2vAudioSlot, renderVideoSlot as renderNativeR2vVideoSlot } from "./minimax_image_batch.js?boot=mixed_native_r2v_v3";
 
 // Mixed segment input renderer using the Director's existing visual language.
 // Deliberately uses the same bd-batch-*, bd-fl2v-* and bd-r2v-* classes as
@@ -10,7 +10,7 @@ const MAX_VIDEOS = 3;
 const MAX_AUDIOS = 3;
 const pictureVisibility = new Map();
 const resultAdvancedVisibility = new Map();
-const NATIVE_STYLE_ID = "mmx-mixed-native-input-overrides-v5";
+const NATIVE_STYLE_ID = "mmx-mixed-native-input-overrides-v6";
 
 function ensureNativeStyles() {
     if (document.getElementById(NATIVE_STYLE_ID)) return;
@@ -19,6 +19,8 @@ function ensureNativeStyles() {
     style.textContent = `
 .mmx-mixed-root .mmx-mixed-continuity-panel{width:100%;box-sizing:border-box;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;flex-wrap:nowrap!important;gap:14px!important;min-height:0!important;height:auto!important;padding:6px 10px!important;margin:0!important;overflow:visible!important}
 .mmx-mixed-root .mmx-mixed-continuity-panel>b{margin:0!important;white-space:nowrap}
+.mmx-mixed-root .bd-r2v-meta .tag{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.mmx-mixed-root .bd-batch-ref .cap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mmx-mixed-root .mmx-mixed-continuity-panel .mmx-mixed-toggle{display:inline-flex!important;align-items:center!important;gap:6px!important;margin:0!important;padding:4px 8px!important;white-space:nowrap}
 .bd-batch-src.mmx-mixed-native-slot,.bd-fl2v-slot.mmx-mixed-native-slot{position:relative!important}
 .mmx-mixed-root .bd-batch-ref .cap{position:absolute;left:0;right:0;bottom:0;padding:14px 6px 5px;background:linear-gradient(180deg,transparent,rgba(0,0,0,.78));color:#ddd;font-size:10px;font-weight:600;text-align:center;pointer-events:none;z-index:2}
@@ -66,7 +68,7 @@ function promptReferenceToken(kind, slotIndex) {
 function promptReferenceLabel(kind, slotIndex, item) {
     const token = promptReferenceToken(kind, slotIndex);
     const name = descriptorName(item).replace(/\\/g, "/").split("/").pop();
-    return name ? `${token}  ${name}` : token;
+    return name ? `${name}  ${token}` : token;
 }
 
 function setNativeR2vVisibleLabel(el, kind, slotIndex, item) {
@@ -503,7 +505,7 @@ function pictureSlot(ctx, key, item, slotIndex) {
     const el = document.createElement("div");
     el.className = "bd-batch-ref";
     const pictureLabel = promptReferenceLabel("Picture", slotIndex, item);
-    el.title = tr("ref.clickUploadMove", { label: pictureLabel });
+    el.title = r2vReferenceSlotTitle(pictureLabel);
     if (item?.imageFile) {
         el.classList.add("has-img");
         const img = document.createElement("img");
