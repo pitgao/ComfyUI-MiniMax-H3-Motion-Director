@@ -610,7 +610,8 @@ function renderVideoAssetSlot(ctx, key, index) {
         // Match native R2V hit zones: thumbnail plays; the metadata/filename
         // area replaces the selected file. Never let transport controls upload.
         if (event.target.closest?.(".bd-r2v-play,.bd-r2v-dur,.bd-r2v-progress,.bd-r2v-paired-audio,.x,video,audio,button")) return;
-        if (event.target.closest?.(".bd-r2v-thumb")) {
+        if (event.target.closest?.(".bd-r2v-thumb")
+            && (item?.videoFile || item?.previewImageUrl || item?.previewImageFile || item?.linked)) {
             if (item?.videoFile) el.querySelector(".bd-r2v-play")?.click();
             return;
         }
@@ -650,8 +651,8 @@ function renderAudioAssetSlot(ctx, key, index) {
     el.onclick = async (event) => {
         // Match native R2V: thumbnail plays; metadata/filename replaces audio.
         if (event.target.closest?.(".bd-r2v-play,.bd-r2v-dur,.bd-r2v-progress,.x,video,audio,button")) return;
-        if (event.target.closest?.(".bd-r2v-thumb")) {
-            if (item?.audioFile || item?.fileName) el.querySelector(".bd-r2v-play")?.click();
+        if (event.target.closest?.(".bd-r2v-thumb") && (item?.audioFile || item?.fileName)) {
+            el.querySelector(".bd-r2v-play")?.click();
             return;
         }
         try {
