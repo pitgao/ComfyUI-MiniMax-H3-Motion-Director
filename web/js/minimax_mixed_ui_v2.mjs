@@ -12,7 +12,8 @@ import {
 import { inputRelativePath, materializeMaterial } from "./minimax_material_library_api.mjs";
 import { pickMixedMaterial } from "./minimax_mixed_material_picker.mjs";
 import { mt, onMixedLocaleChange } from "./minimax_mixed_i18n.mjs?boot=mixed_r2v_v1";
-import { renderMixedNativeModeCard } from "./minimax_mixed_native_inputs.mjs?boot=mixed_native_v9";
+import { renderMixedNativeModeCard } from "./minimax_mixed_native_inputs.mjs?boot=mixed_native_v10";
+import { mountMixedAudioRoleUi } from "./zz_minimax_audio_drive_ui.js?boot=mixed_audio_roles_v1";
 
 const STYLE_ID = "mmx-mixed-mode-integrated-styles";
 const CHUNK_BYTES = 8 * 1024 * 1024;
@@ -907,6 +908,14 @@ export function mountMixedUI({ host, editor, initialState, onChange }) {
             },
             tr: mt,
             frameRate: state.frameRate || 24,
+        });
+
+        mountMixedAudioRoleUi({
+            timeline: state,
+            segment: seg,
+            segmentIndex: selectedIndex,
+            container: panel,
+            onChange: () => onChange?.(clone(state)),
         });
 
         const errors = validateMixedReferences(state.segments, state.frameRate || 24).filter((error) => String(error.consumerId) === String(seg.id));
