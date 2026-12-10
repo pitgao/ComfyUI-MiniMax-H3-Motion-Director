@@ -1596,11 +1596,15 @@ def run_anchor_pass(
         exists = load_path is not None and Path(load_path).is_file()
         if exists:
             sidecar = read_sidecar(load_path)
-            if str(sidecar.get("fingerprint") or "") != item.fingerprint:
-                exists = False
-        if exists:
-            status = str(read_sidecar(load_path).get("status") or "").strip().lower()
+            status = str(sidecar.get("status") or "").strip().lower()
+            allow_rejected_reroll = bool(
+                force and (wanted is None or int(item.index) in wanted)
+            )
+            if status == "rejected" and not allow_rejected_reroll:
+                continue
             if status == "rejected":
+                exists = False
+            if str(sidecar.get("fingerprint") or "") != item.fingerprint:
                 exists = False
         if wanted is not None and int(item.index) not in wanted:
             if exists:
