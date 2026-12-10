@@ -136,6 +136,8 @@ def _call_official_h3_node(node_cls, inputs: dict, *, required: tuple[str, ...],
     for name, value in inputs.items():
         if name in parameters or accepts_kwargs or value is None:
             continue
+        if isinstance(value, (dict, list, tuple, set)) and not value:
+            continue
         if name in defaults and value == defaults[name]:
             continue
         unsupported.append(name)
