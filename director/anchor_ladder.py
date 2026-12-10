@@ -1383,12 +1383,20 @@ def anchor_item_fingerprint(plan, item: AnchorItem) -> str:
     segments = list(getattr(plan, "segments", []) or [])
     owner = segments[owner_index] if segments else None
 
-    def tensor_digest(value) -> str:
+    def tensor_digest(value, *, sample_video: bool = False) -> str:
         if value is None:
             return ""
         try:
-            raw = value.detach().to("cpu").contiguous().numpy().tobytes()
-            return hashlib.sha256(raw).hexdigest()
+            tensor = value.detach().to("cpu")
+            shape = tuple(int(part) for part in tensor.shape)
+            if sample_video and tensor.ndim >= 4 and int(tensor.shape[0]) > 3:
+                indices = sorted({0, int(tensor.shape[0]) // 2, int(tensor.shape[0]) - 1})
+                tensor = tensor[indices]
+            raw = tensor.contiguous().numpy().tobytes()
+            digest = hashlib.sha256()
+            digest.update(repr(shape).encode("ascii"))
+            digest.update(raw)
+            return digest.hexdigest()
         except Exception:
             return hashlib.sha256(repr(value).encode("utf-8", errors="replace")).hexdigest()
 
@@ -1398,8 +1406,16 @@ def anchor_item_fingerprint(plan, item: AnchorItem) -> str:
         refs.append([
             {
                 "index": int(getattr(ref, "index", -1)),
-                "asset": str(getattr(ref, "asset_id", "") or getattr(ref, "video_file", "")),
-                "tensor": tensor_digest(getattr(ref, "tensor", None)),
+                "asset": str(
+                    getattr(ref, "asset_id", "")
+                    or getattr(ref, "video_file", "")
+                    or getattr(ref, "file_name", "")
+                    or getattr(ref, "path", "")
+                ),
+                "tensor": tensor_digest(
+                    getattr(ref, "tensor", None),
+                    sample_video=collection_name == "ref_videos",
+                ),
             }
             for ref in collection
         ])
