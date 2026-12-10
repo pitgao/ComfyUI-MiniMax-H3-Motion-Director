@@ -16,12 +16,17 @@ assert.match(mixedSlots, /if \(event\.target\.closest\?\.\("\.bd-r2v-thumb"\) &&
 assert.match(mixedSlots, /const descriptor = await upload\("video"\);/);
 assert.match(mixedSlots, /const descriptor = await upload\("audio"\);/);
 
-// Mixed asset captions expose the exact prompt tokens beside the filename.
+// Mixed asset captions expose prompt tokens and distinct filename labels.
+assert.match(mixedSlots, /function promptReferenceToken\(kind, slotIndex\)/);
 assert.match(mixedSlots, /function promptReferenceLabel\(kind, slotIndex, item\)/);
+assert.match(mixedSlots, /el\.title = tr\("ref\.clickUploadMove", \{ label: pictureLabel \}\)/);
+assert.match(mixedSlots, /mmx-mixed-root \.bd-batch-ref \.cap/);
+assert.match(mixedSlots, /function appendPromptReferenceName\(el, item\)/);
+assert.match(mixedSlots, /mmx-mixed-prompt-name/);
 assert.match(mixedSlots, /promptReferenceLabel\("Picture", slotIndex, item\)/);
 assert.match(mixedSlots, /promptReferenceLabel\("Picture", slotIndex, null\)/);
-assert.match(mixedSlots, /labelOverride: promptReferenceLabel\("Video", index, item\)/);
-assert.match(mixedSlots, /labelOverride: promptReferenceLabel\("Audio", index, item\)/);
+assert.match(mixedSlots, /labelOverride: promptReferenceToken\("Video", index\)/);
+assert.match(mixedSlots, /labelOverride: promptReferenceToken\("Audio", index\)/);
 assert.match(nativeSlots, /labelOverride = null/);
 
 // Empty thumbnail slots must remain upload targets; only existing media turns
