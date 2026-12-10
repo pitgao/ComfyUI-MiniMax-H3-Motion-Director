@@ -26,7 +26,7 @@ if not __package__:
     NODE_DISPLAY_NAME_MAPPINGS = {}
     WEB_DIRECTORY = "./web/js"
 else:
-    from .patches import apply_motion_context_patches, motion_context_patch_status
+    from .patches import apply_motion_context_patches, motion_context_patch_status, motion_context_patch_modes
 
     _log = logging.getLogger("ComfyUI-MiniMax-H3-Motion-Director")
 
@@ -44,6 +44,13 @@ else:
     _motion_patch_ready = apply_motion_context_patches()
     if not _motion_patch_ready:
         _log.error("Motion Context disabled: %s", motion_context_patch_status()[1])
+    else:
+        _compat_modes = motion_context_patch_modes()
+        _log.info(
+            "H3 runtime compatibility: PackedLayout=%s; payload=%s",
+            _compat_modes["layout"],
+            _compat_modes["payload"],
+        )
 
     # Refresh generated Audio Previous Context from the audible exported waveform
     # before public node modules bind executor_core's Motion Context function.
