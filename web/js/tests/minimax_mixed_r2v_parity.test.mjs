@@ -25,7 +25,7 @@ assert.match(mixedSlots, /const pictureLabel = promptReferenceLabel\("Picture", 
 assert.match(mixedSlots, /el\.title = r2vReferenceSlotTitle\(pictureLabel\)/);
 assert.match(nativeSlots, /export function r2vReferenceSlotTitle\(label\)/);
 assert.match(mixedSlots, /const displayToken = token\.replace\(" ", "\\u00a0"\)/);
-assert.match(mixedSlots, /return name \? `\$\{name\}  \$\{displayToken\}` : displayToken/);
+assert.match(mixedSlots, /return name \? `\$\{name\} · \$\{displayToken\}` : displayToken/);
 assert.match(mixedSlots, /\.bd-r2v-meta \.tag\{white-space:normal;overflow-wrap:anywhere\}/);
 assert.match(mixedSlots, /\.bd-batch-ref \.cap\{white-space:normal;overflow-wrap:anywhere\}/);
 assert.doesNotMatch(mixedSlots, /\.bd-r2v-meta \.tag\{[^}]*text-overflow:ellipsis/);
