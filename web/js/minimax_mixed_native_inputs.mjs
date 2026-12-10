@@ -1,5 +1,5 @@
 import { mixedSegmentVisibleFrameCount } from "./minimax_mixed_state.mjs?boot=mixed_native_v8";
-import { renderAudioSlot as renderNativeR2vAudioSlot, renderVideoSlot as renderNativeR2vVideoSlot } from "./minimax_image_batch.js";
+import { renderAudioSlot as renderNativeR2vAudioSlot, renderVideoSlot as renderNativeR2vVideoSlot } from "./minimax_image_batch.js?boot=mixed_native_r2v_v2";
 
 // Mixed segment input renderer using the Director's existing visual language.
 // Deliberately uses the same bd-batch-*, bd-fl2v-* and bd-r2v-* classes as
