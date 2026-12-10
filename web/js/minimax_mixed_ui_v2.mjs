@@ -727,20 +727,26 @@ export function mountMixedUI({ host, editor, initialState, onChange }) {
         for (const [key, textKey, glyph] of [
             ["visual", "mixed.visualContext", "↔"],
             ["audio", "mixed.audioContext", "♪"],
+            ["reground", "mixed.reground", "⟲"],
         ]) {
+            const active = key === "reground" ? rightSeg.reground === true : !!rightSeg.continuity?.[key];
             const button = document.createElement("button");
             button.type = "button";
-            button.className = `mmx-mixed-boundary-btn${rightSeg.continuity?.[key] ? " active" : ""}`;
+            button.className = `mmx-mixed-boundary-btn${active ? " active" : ""}`;
             button.textContent = glyph;
             button.title = mt(textKey);
             button.setAttribute("aria-label", mt(textKey));
-            button.setAttribute("aria-pressed", rightSeg.continuity?.[key] ? "true" : "false");
+            button.setAttribute("aria-pressed", active ? "true" : "false");
             button.addEventListener("click", (event) => {
                 event.preventDefault();
                 event.stopPropagation();
                 mutate(() => {
-                    rightSeg.continuity = rightSeg.continuity || {};
-                    rightSeg.continuity[key] = !rightSeg.continuity[key];
+                    if (key === "reground") {
+                        rightSeg.reground = rightSeg.reground !== true;
+                    } else {
+                        rightSeg.continuity = rightSeg.continuity || {};
+                        rightSeg.continuity[key] = !rightSeg.continuity[key];
+                    }
                 });
             });
             controls.appendChild(button);
