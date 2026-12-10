@@ -5,7 +5,6 @@ ComfyUI APIs are reported instead of being wrapped speculatively.
 """
 from __future__ import annotations
 
-import functools
 import inspect
 import os
 from typing import Any, Callable
