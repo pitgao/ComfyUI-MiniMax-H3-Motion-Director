@@ -1,6 +1,21 @@
 from functools import wraps
-from types import SimpleNamespace
+from pathlib import Path
+from types import ModuleType
+import sys
 import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+PACKAGE = "motion_director_test_package"
+package = sys.modules.get(PACKAGE)
+if package is None:
+    package = ModuleType(PACKAGE)
+    package.__path__ = [str(ROOT)]
+    sys.modules[PACKAGE] = package
+patches_name = f"{PACKAGE}.patches"
+if patches_name not in sys.modules:
+    patches = ModuleType(patches_name)
+    patches.__path__ = [str(ROOT / "patches")]
+    sys.modules[patches_name] = patches
 
 from motion_director_test_package.patches.runtime_compat import (
     PATCH_MARKER_ATTR,
