@@ -2,14 +2,16 @@
 from __future__ import annotations
 
 import os
+from pathlib import PurePosixPath
 from aiohttp import web
 
 
 def _video_descriptor(body: dict) -> dict:
     video = body.get("video") if isinstance(body.get("video"), dict) else body
     name = str(video.get("videoFile") or video.get("fileName") or "").strip()
-    if not name or os.path.basename(name.replace("\\", "/")) != os.path.basename(name.replace("\\", "/")):
-        raise ValueError("A valid uploaded videoFile is required.")
+    normalized = name.replace("\\", "/")
+    if not name or normalized.startswith("/") or ".." in PurePosixPath(normalized).parts:
+        raise ValueError("A valid relative uploaded videoFile path is required.")
     return {
         "videoFile": name,
         "fileName": str(video.get("fileName") or os.path.basename(name)),
