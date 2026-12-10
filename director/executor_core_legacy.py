@@ -25,6 +25,7 @@ from ..lib.image_prep import (
 from ..lib.task_modes import SUPPORTED_TASK_KEYS
 from ..nodes.conditioning import (
     append_minimax_keyframe_anchors,
+    append_h3_image_guides,
     run_minimax_conditioning,
 )
 from ..patches import motion_context_patch_status
@@ -856,6 +857,21 @@ def execute_director_plan_core(
                 pin_renorm_enabled=bool(pin_renorm_enabled and apply_visual_context),
                 pin_renorm_baseline_std=(context_entry.handoff or {}).get("pin_renorm_baseline_std"),
                 pin_renorm_baseline_source=("cache" if context_loaded_from_cache else "inherited"),
+            )
+
+        mixed_anchors = getattr(seg, "mixed_frame_anchors", None) or {}
+        if seg.task_key == "r2v" and mixed_anchors:
+            positive, latent = append_h3_image_guides(
+                positive,
+                latent,
+                vae=vae,
+                anchors=mixed_anchors,
+                context_span=context_span,
+                target_len=target_len,
+            )
+            reports.append(
+                f"Segment {timeline_slot + 1}: H3-native Mixed R2V hard frame binding "
+                f"({', '.join(sorted(mixed_anchors))}); visible range starts at context offset {context_span}."
             )
 
         report_director_progress(
