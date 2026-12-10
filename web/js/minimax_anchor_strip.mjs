@@ -13,7 +13,7 @@
 //
 // Mounted above the timeline canvas by `installAnchorStrip(ed)`.
 
-import { t, applyI18nDom, onLocaleChange } from "./minimax_i18n.js";
+import { t, applyI18nDom, onLocaleChange } from "./minimax_i18n.js?boot=anchor_ladder_v2";
 import {
     anchorAction,
     anchorThumbUrl,
