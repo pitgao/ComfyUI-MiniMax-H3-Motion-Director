@@ -1354,8 +1354,16 @@ def execute_director_plan_core(
                     boundary = 0
                 tensor = anchor_tensors.get(boundary)
                 if tensor is None:
+                    expected_fingerprint = ""
+                    if plan.anchors is not None and getattr(plan.anchors, "enabled", False):
+                        plan_item = plan.anchors.item(boundary)
+                        if plan_item is not None:
+                            expected_fingerprint = anchor_ladder.anchor_item_fingerprint(plan, plan_item)
                     for _seed, path in anchor_ladder.scan_anchor_files(boundary, anchor_root):
-                        if str(anchor_ladder.read_sidecar(path).get("status") or "").lower() == "rejected":
+                        sidecar = anchor_ladder.read_sidecar(path)
+                        if str(sidecar.get("status") or "").lower() == "rejected":
+                            continue
+                        if expected_fingerprint and str(sidecar.get("fingerprint") or "") != expected_fingerprint:
                             continue
                         try:
                             tensor = anchor_ladder.anchor_image_tensor(path)
