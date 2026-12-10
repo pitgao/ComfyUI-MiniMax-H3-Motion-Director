@@ -159,6 +159,17 @@ async function probeVideo(videoFile) {
     return resp.json();
 }
 
+async function extractVideoFrame(video, selection = {}) {
+    const resp = await api.fetchApi("/minimax/motion-director/mixed/extract-frame", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ video, ...selection }),
+    });
+    const payload = await resp.json().catch(() => ({}));
+    if (!resp.ok || !payload.ok) throw new Error(payload.error || ("Frame extraction failed (" + resp.status + ")"));
+    return payload.frame;
+}
+
 function viewUrl(item) {
     const path = String(item?.videoFile || item?.imageFile || "").replace(/\\/g, "/");
     if (!path) return "";
@@ -877,6 +888,7 @@ export function mountMixedUI({ host, editor, initialState, onChange }) {
             mutate,
             upload: uploadDescriptor,
             probeVideo,
+            extractVideoFrame,
             viewUrl,
             status,
             onPromptInput: (value) => {
