@@ -56,7 +56,7 @@ const ZH = Object.freeze({
     "mixed.mode.fl2v": "FL2V",
     "mixed.mode.r2v": "R2V",
     "mixed.mode.source_video": "源视频",
-    "mixed.reground": "重置锚点（Re-ground）",
+    "mixed.reground": "从链首重置视觉上下文（Re-ground）",
 });
 
 const EN = Object.freeze({
@@ -115,7 +115,7 @@ const EN = Object.freeze({
     "mixed.mode.fl2v": "FL2V",
     "mixed.mode.r2v": "R2V",
     "mixed.mode.source_video": "Source Video",
-    "mixed.reground": "Re-ground from chain root",
+    "mixed.reground": "Re-ground from chain root (enables visual continuity)",
 });
 
 function format(text, vars = {}) {
