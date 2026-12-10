@@ -118,11 +118,17 @@ def _call_official_h3_node(node_cls, inputs: dict, *, required: tuple[str, ...],
         for item in parameters.values()
     )
     missing = [name for name in required if name not in parameters and not accepts_kwargs]
-    if missing:
+    missing_values = [name for name in required if name not in inputs or inputs[name] is None]
+    if missing or missing_values:
+        details = []
+        if missing:
+            details.append("API no longer exposes: " + ", ".join(missing))
+        if missing_values:
+            details.append("required values are missing: " + ", ".join(missing_values))
         raise RuntimeError(
-            f"ComfyUI changed {node_cls.__name__}.execute; required H3 inputs "
-            f"are no longer exposed: {', '.join(missing)}. "
-            "No compatibility shim was guessed."
+            f"ComfyUI changed {node_cls.__name__}.execute; "
+            + "; ".join(details)
+            + ". No compatibility shim was guessed."
         )
 
     defaults = dict(optional_defaults or {})
@@ -141,12 +147,30 @@ def _call_official_h3_node(node_cls, inputs: dict, *, required: tuple[str, ...],
 
     positional = []
     keyword = {}
+    positional_only = [
+        (name, parameter)
+        for name, parameter in parameters.items()
+        if parameter.kind is inspect.Parameter.POSITIONAL_ONLY
+    ]
+    last_positional_input = max(
+        (index for index, (name, _) in enumerate(positional_only) if name in inputs),
+        default=-1,
+    )
+    for index, (name, parameter) in enumerate(positional_only):
+        if name in inputs:
+            positional.append(inputs[name])
+        elif index <= last_positional_input:
+            if parameter.default is inspect.Parameter.empty:
+                raise RuntimeError(
+                    f"Cannot adapt {node_cls.__name__}.execute: positional-only "
+                    f"input {name!r} is required before a later supplied input."
+                )
+            positional.append(parameter.default)
+
     for name, parameter in parameters.items():
         if name not in inputs:
             continue
-        if parameter.kind is inspect.Parameter.POSITIONAL_ONLY:
-            positional.append(inputs[name])
-        elif parameter.kind in (
+        if parameter.kind in (
             inspect.Parameter.POSITIONAL_OR_KEYWORD,
             inspect.Parameter.KEYWORD_ONLY,
         ):
