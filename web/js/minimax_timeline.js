@@ -4337,7 +4337,7 @@ class MiniMaxH3MotionDirectorEditor {
             const adapter = Object.create(this);
             Object.defineProperty(adapter, "timeline", {
                 configurable: true,
-                get: () => this._mixedController?.state || this.mixedTimeline,
+                get: () => this.mixedTimeline || this._ensureMixedTimeline(),
                 set: (value) => { this.mixedTimeline = value; },
             });
             adapter.mainBody = host;
@@ -4346,6 +4346,8 @@ class MiniMaxH3MotionDirectorEditor {
             adapter.buildTimelinePayload = () => this._mixedPayload();
             adapter._writeTimelineWidget = () => {
                 const payload = this._mixedPayload();
+                this._mixedController?.setState(payload);
+                this.mixedTimeline = normalizeMixedTimeline(payload);
                 if (this.timelineWidget) this.timelineWidget.value = JSON.stringify(payload);
             };
             this._mixedAnchorStripAdapter = adapter;
