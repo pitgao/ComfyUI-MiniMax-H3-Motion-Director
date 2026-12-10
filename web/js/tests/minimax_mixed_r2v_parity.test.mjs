@@ -24,9 +24,12 @@ assert.match(mixedSlots, /function setNativeR2vVisibleLabel\(el, kind, slotIndex
 assert.match(mixedSlots, /const pictureLabel = promptReferenceLabel\("Picture", slotIndex, item\)/);
 assert.match(mixedSlots, /el\.title = r2vReferenceSlotTitle\(pictureLabel\)/);
 assert.match(nativeSlots, /export function r2vReferenceSlotTitle\(label\)/);
-assert.match(mixedSlots, /return name \? `\$\{name\}  \$\{token\}` : token/);
-assert.match(mixedSlots, /\.bd-r2v-meta \.tag\{white-space:nowrap/);
-assert.match(mixedSlots, /\.bd-batch-ref \.cap\{white-space:nowrap/);
+assert.match(mixedSlots, /const displayToken = token\.replace\(" ", "\\u00a0"\)/);
+assert.match(mixedSlots, /return name \? `\$\{name\}  \$\{displayToken\}` : displayToken/);
+assert.match(mixedSlots, /\.bd-r2v-meta \.tag\{white-space:normal;overflow-wrap:anywhere\}/);
+assert.match(mixedSlots, /\.bd-batch-ref \.cap\{white-space:normal;overflow-wrap:anywhere\}/);
+assert.doesNotMatch(mixedSlots, /\.bd-r2v-meta \.tag\{[^}]*text-overflow:ellipsis/);
+assert.doesNotMatch(mixedSlots, /\.bd-batch-ref \.cap\{[^}]*text-overflow:ellipsis/);
 assert.match(mixedSlots, /labelOverride: promptReferenceToken\("Video", index\)[\s\S]*?setNativeR2vVisibleLabel\(el, "Video", index, item\)/);
 assert.match(mixedSlots, /labelOverride: promptReferenceToken\("Audio", index\)[\s\S]*?setNativeR2vVisibleLabel\(el, "Audio", index, item\)/);
 assert.doesNotMatch(mixedSlots, /appendPromptReferenceName|mmx-mixed-prompt-name/);
