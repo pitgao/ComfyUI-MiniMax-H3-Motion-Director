@@ -629,7 +629,7 @@ function renderVideoAssetSlot(ctx, key, index) {
 }
 
 function renderAudioAssetSlot(ctx, key, index) {
-    const { seg, mutate, upload, status, tr } = ctx;
+    const { seg, mutate, upload, viewUrl, status, tr } = ctx;
     const inputs = ensureInputs(seg);
     inputs[key] = Array.isArray(inputs[key]) ? inputs[key] : [];
     const item = inputs[key][index] || null;
@@ -649,6 +649,12 @@ function renderAudioAssetSlot(ctx, key, index) {
         name.className = "name";
         name.textContent = descriptorName(item, tr("mixed.referenceAudio"));
         meta.appendChild(name);
+        const audio = document.createElement("audio");
+        audio.src = viewUrl(item);
+        audio.preload = "metadata";
+        audio.controls = true;
+        audio.className = "mmx-mixed-audio-preview";
+        el.appendChild(audio);
         const x = document.createElement("span");
         x.className = "x";
         x.textContent = "×";
@@ -669,7 +675,7 @@ function renderAudioAssetSlot(ctx, key, index) {
     }
     el.append(thumb, meta);
     el.onclick = (event) => {
-        if (event.target.closest?.(".x")) return;
+        if (event.target.closest?.("audio, .x")) return;
         void (async () => {
             try {
                 const descriptor = await upload("audio");
@@ -966,6 +972,7 @@ export function renderMixedNativeModeCard({
     mutate,
     upload,
     probeVideo,
+    extractVideoFrame,
     viewUrl,
     status,
     onPromptInput,
@@ -975,7 +982,7 @@ export function renderMixedNativeModeCard({
     if (!container || !seg) return;
     ensureNativeStyles();
     ensureInputs(seg);
-    const ctx = { seg, segmentIndex, segments, mutate, upload, probeVideo, viewUrl, status, onPromptInput, tr, frameRate };
+    const ctx = { seg, segmentIndex, segments, mutate, upload, probeVideo, extractVideoFrame, viewUrl, status, onPromptInput, tr, frameRate };
     if (seg.mode === "t2v") renderT2v(container, ctx);
     else if (seg.mode === "i2v") renderI2v(container, ctx);
     else if (seg.mode === "fl2v") renderFl2v(container, ctx);
