@@ -586,7 +586,6 @@ function renderVideoAssetSlot(ctx, key, index) {
         const video = document.createElement("video");
         video.src = viewUrl(item);
         video.preload = "metadata";
-        video.muted = true;
         video.controls = true;
         video.className = "bd-r2v-media";
         thumb.appendChild(video);
@@ -653,6 +652,7 @@ function renderAudioAssetSlot(ctx, key, index) {
         audio.src = viewUrl(item);
         audio.preload = "metadata";
         audio.controls = true;
+        audio.style.cssText = "display:block;width:min(260px,100%);height:32px;margin:4px 0";
         audio.className = "mmx-mixed-audio-preview";
         el.appendChild(audio);
         const x = document.createElement("span");
@@ -869,7 +869,6 @@ function renderSourceVideoSection(assets, ctx) {
         const video = document.createElement("video");
         video.src = viewUrl(source);
         video.preload = "metadata";
-        video.muted = true;
         video.controls = true;
         video.className = "bd-r2v-media";
         thumb.appendChild(video);
