@@ -1436,7 +1436,12 @@ def anchor_item_fingerprint(plan, item: AnchorItem) -> str:
         "prompt_source": str(getattr(item, "prompt_source", "") or ""),
         "width": int(getattr(plan, "width", 0) or 0),
         "height": int(getattr(plan, "height", 0) or 0),
+        "ref_max_size": int(getattr(plan, "ref_max_size", 0) or 0),
+        "output_mode": str(getattr(plan, "output_mode", "") or ""),
         "frame_rate": float(getattr(plan, "frame_rate", 24.0) or 24.0),
+        "negative_prompt": str(getattr(owner, "negative_prompt", "") or ""),
+        "reference_tags": repr(getattr(owner, "reference_tags", None) or {}),
+        "reference_video_meta": repr(getattr(owner, "reference_video_meta", None) or {}),
         "refs": refs,
     }
     blob = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
