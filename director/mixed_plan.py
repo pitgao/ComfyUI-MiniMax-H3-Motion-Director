@@ -232,17 +232,21 @@ def build_mixed_director_plan(
                     continue
                 source = config.get("image") or config.get("frame") or {}
                 anchor_ref = _static_image_ref(source, 0 if edge == "first" else 1)
-                if anchor_ref is not None:
-                    frame_anchors[edge] = {
-                        "tensor": anchor_ref.tensor[:1].clone(),
-                        "source": source_kind,
-                        "asset_id": str(config.get("sourceVideoAssetId") or source.get("sourceAssetId") or source.get("assetId") or source.get("asset_id") or ""),
-                        "frame_index": source.get("frameIndex", config.get("frameIndex")),
-                        "time_sec": source.get("timeSec", config.get("timeSec")),
-                        "requested_frame_index": config.get("frameIndex"),
-                        "requested_time_sec": config.get("timeSec"),
-                        "source_video": str(config.get("sourceVideo") or source.get("sourceVideo") or ""),
-                    }
+                if anchor_ref is None:
+                    raise ValueError(
+                        f"Mixed R2V {edge} hard binding is enabled but has no readable extracted/uploaded image. "
+                        "Extract a frame from the reference video or upload an image first."
+                    )
+                frame_anchors[edge] = {
+                    "tensor": anchor_ref.tensor[:1].clone(),
+                    "source": source_kind,
+                    "asset_id": str(config.get("sourceVideoAssetId") or source.get("sourceAssetId") or source.get("assetId") or source.get("asset_id") or ""),
+                    "frame_index": source.get("frameIndex", config.get("frameIndex")),
+                    "time_sec": source.get("timeSec", config.get("timeSec")),
+                    "requested_frame_index": config.get("frameIndex"),
+                    "requested_time_sec": config.get("timeSec"),
+                    "source_video": str(config.get("sourceVideo") or source.get("sourceVideo") or ""),
+                }
             ref_audios = _load_ref_audios(
                 inputs.get("referenceAudios")
                 or inputs.get("refAudios")
