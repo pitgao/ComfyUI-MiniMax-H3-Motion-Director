@@ -587,8 +587,64 @@ function renderVideoAssetSlot(ctx, key, index) {
         video.src = viewUrl(item);
         video.preload = "metadata";
         video.controls = true;
+        video.playsInline = true;
         video.className = "bd-r2v-media";
         thumb.appendChild(video);
+        const paired = document.createElement("div");
+        paired.className = "mmx-mixed-paired-audio";
+        const pairedButton = document.createElement("button");
+        pairedButton.type = "button";
+        pairedButton.className = "bd-btn bd-btn-secondary";
+        pairedButton.textContent = item.pairedAudioFile ? "♪ 已绑定音轨" : "+♪ 绑定音轨";
+        pairedButton.onclick = async (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            try {
+                const descriptor = await upload("audio");
+                if (!descriptor) return;
+                mutate(() => {
+                    const values = [...(ensureInputs(seg)[key] || [])];
+                    const current = values[index] || { ...item };
+                    current.pairedAudioFile = descriptor.audioFile;
+                    current.pairedAudioName = descriptor.fileName || descriptor.audioFile;
+                    current.pairedAudioSubfolder = descriptor.subfolder || "";
+                    current.pairedAudioAssetId = descriptor.assetId || "";
+                    values[index] = current;
+                    seg.inputs[key] = indexed(values.slice(0, MAX_VIDEOS));
+                });
+                status?.(tr("mixed.ready"), "ok");
+            } catch (error) {
+                status?.(tr("mixed.error", { message: error?.message || error }), "error");
+            }
+        };
+        paired.appendChild(pairedButton);
+        if (item.pairedAudioFile) {
+            const pairedAudio = document.createElement("audio");
+            pairedAudio.src = viewUrl({ audioFile: item.pairedAudioFile });
+            pairedAudio.preload = "metadata";
+            pairedAudio.controls = true;
+            pairedAudio.style.cssText = "display:block;width:min(260px,100%);height:32px;margin:4px 0";
+            paired.appendChild(pairedAudio);
+            const unpair = document.createElement("button");
+            unpair.type = "button";
+            unpair.className = "bd-btn";
+            unpair.textContent = "解除音轨";
+            unpair.onclick = (event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                mutate(() => {
+                    const values = [...(ensureInputs(seg)[key] || [])];
+                    if (!values[index]) return;
+                    delete values[index].pairedAudioFile;
+                    delete values[index].pairedAudioName;
+                    delete values[index].pairedAudioSubfolder;
+                    delete values[index].pairedAudioAssetId;
+                    seg.inputs[key] = indexed(values);
+                });
+            };
+            paired.appendChild(unpair);
+        }
+        el.appendChild(paired);
         const x = document.createElement("span");
         x.className = "x";
         x.textContent = "×";
@@ -610,7 +666,7 @@ function renderVideoAssetSlot(ctx, key, index) {
     }
     el.append(thumb, meta);
     el.onclick = (event) => {
-        if (event.target.closest?.("video, .x")) return;
+        if (event.target.closest?.("video, audio, button, .x")) return;
         void (async () => {
             try {
                 const descriptor = await upload("video");
@@ -634,6 +690,7 @@ function renderAudioAssetSlot(ctx, key, index) {
     const item = inputs[key][index] || null;
     const el = document.createElement("div");
     el.className = `bd-batch-audio${item?.audioFile ? " has-audio" : ""}`;
+    el.dataset.mixedAudioIndex = String(index);
     const thumb = document.createElement("div");
     thumb.className = "bd-r2v-thumb";
     thumb.textContent = "♪";
