@@ -281,6 +281,7 @@ class AnchorItem:
     # one boundary between the neighbour sources.
     prompt_override: str = ""
     prompt_source: str = ""
+    fingerprint: str = ""
 
     def merged_beat(self) -> str:
         return (self.beat or "").strip() or DEFAULT_BEAT
@@ -1371,6 +1372,56 @@ def save_anchor_image(tensor, path: Path | str) -> bool:
         return False
 
 
+def anchor_item_fingerprint(plan, item: AnchorItem) -> str:
+    """Fingerprint one boundary's prompt, references, canvas and render settings."""
+    owner_index = min(int(item.index), max(0, len(getattr(plan, "segments", []) or []) - 1))
+    segments = list(getattr(plan, "segments", []) or [])
+    owner = segments[owner_index] if segments else None
+
+    def tensor_digest(value) -> str:
+        if value is None:
+            return ""
+        try:
+            raw = value.detach().to("cpu").contiguous().numpy().tobytes()
+            return hashlib.sha256(raw).hexdigest()
+        except Exception:
+            return hashlib.sha256(repr(value).encode("utf-8", errors="replace")).hexdigest()
+
+    refs = []
+    for collection_name in ("refs", "ref_videos"):
+        collection = list(getattr(owner, collection_name, None) or []) if owner is not None else []
+        refs.append([
+            {
+                "index": int(getattr(ref, "index", -1)),
+                "asset": str(getattr(ref, "asset_id", "") or getattr(ref, "video_file", "")),
+                "tensor": tensor_digest(getattr(ref, "tensor", None)),
+            }
+            for ref in collection
+        ])
+    prompt = compose_anchor_prompt(
+        item,
+        anchors=getattr(plan, "anchors", None),
+        segments=segments,
+        global_prompt=getattr(plan, "global_prompt", "") or "",
+    )
+    payload = {
+        "pipeline": "anchor_ladder_mixed_v2",
+        "index": int(item.index),
+        "seed": int(item.seed),
+        "chunk_frames": int(item.chunk_frames),
+        "beat": item.merged_beat(),
+        "prompt": prompt,
+        "prompt_override": str(getattr(item, "prompt_override", "") or ""),
+        "prompt_source": str(getattr(item, "prompt_source", "") or ""),
+        "width": int(getattr(plan, "width", 0) or 0),
+        "height": int(getattr(plan, "height", 0) or 0),
+        "frame_rate": float(getattr(plan, "frame_rate", 24.0) or 24.0),
+        "refs": refs,
+    }
+    blob = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()
+
+
 def _sidecar_payload(item: AnchorItem, *, status: str) -> dict:
     return {
         "index": int(item.index),
@@ -1379,7 +1430,8 @@ def _sidecar_payload(item: AnchorItem, *, status: str) -> dict:
         "beat": item.merged_beat(),
         "status": status,
         "created": time.strftime("%Y-%m-%dT%H:%M:%S"),
-        "pipeline": "anchor_ladder_v1",
+        "pipeline": "anchor_ladder_mixed_v2",
+        "fingerprint": str(getattr(item, "fingerprint", "") or ""),
     }
 
 
@@ -1450,9 +1502,17 @@ def load_anchor_tensors(plan, *, root: Path | str | None, warnings: list[str] | 
     for item in anchors.items:
         if not anchors.is_selected(item.index):
             continue  # strict selection: off boundaries are neither rendered nor loaded
+        expected_fingerprint = anchor_item_fingerprint(plan, item)
+        item.fingerprint = expected_fingerprint
         path, exact = resolve_item_file(item, root)
         if path is not None and Path(path).is_file():
-            status = str(read_sidecar(path).get("status") or "").strip().lower()
+            sidecar = read_sidecar(path)
+            status = str(sidecar.get("status") or "").strip().lower()
+            if str(sidecar.get("fingerprint") or "") != expected_fingerprint:
+                message = f"Anchor {item.index} cache is stale (prompt/reference/settings changed)."
+                if warnings is not None:
+                    warnings.append(message)
+                continue
             if status == "rejected":
                 path = None
         if path is None or not Path(path).is_file():
@@ -1503,9 +1563,14 @@ def run_anchor_pass(
             continue  # strict selection: off boundaries never reach the fills
         # Where a render would be written (the configured seed) versus what is
         # actually on disk for this boundary (any seed, newest first).
+        item.fingerprint = anchor_item_fingerprint(plan, item)
         save_path = resolve_item_path(item, root)
         load_path, exact = resolve_item_file(item, root)
         exists = load_path is not None and Path(load_path).is_file()
+        if exists:
+            sidecar = read_sidecar(load_path)
+            if str(sidecar.get("fingerprint") or "") != item.fingerprint:
+                exists = False
         if exists:
             status = str(read_sidecar(load_path).get("status") or "").strip().lower()
             if status == "rejected":
