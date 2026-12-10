@@ -173,6 +173,7 @@ def build_mixed_director_plan(
         refs = []
         ref_videos = []
         ref_audios = []
+        ref_video_audios = []
         source_clip = None
 
         if mode == "i2v":
