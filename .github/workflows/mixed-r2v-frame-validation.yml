@@ -58,12 +58,12 @@ jobs:
             echo "Base: b5dfbe15fda5eb81c15704650ab5ed324a8a08ba"
             echo "Built UTC: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           } > "$PACKAGE_ROOT/BUILD_INFO.txt"
-          cd "$PACKAGE_ROOT"
-          zip -qr "$GITHUB_WORKSPACE/ComfyUI-MiniMax-H3-Motion-Director-Mixed-R2V-Complete.zip" .
+          echo "Package staging directory: $PACKAGE_ROOT"
       - name: Upload complete package
         uses: actions/upload-artifact@v4
         with:
           name: ComfyUI-MiniMax-H3-Motion-Director-Mixed-R2V-Complete
-          path: ComfyUI-MiniMax-H3-Motion-Director-Mixed-R2V-Complete.zip
+          path: ${{ runner.temp }}/mixed-r2v-package/
           if-no-files-found: error
+          include-hidden-files: true
           retention-days: 30
