@@ -65,7 +65,7 @@ function promptReferenceToken(kind, slotIndex) {
 
 function promptReferenceLabel(kind, slotIndex, item) {
     const token = promptReferenceToken(kind, slotIndex);
-    const name = descriptorName(item).replace(/\\\\/g, "/").split("/").pop();
+    const name = descriptorName(item).replace(/\\/g, "/").split("/").pop();
     return name ? `${token}  ${name}` : token;
 }
 
