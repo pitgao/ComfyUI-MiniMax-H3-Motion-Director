@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 from pathlib import PurePosixPath
 from aiohttp import web
 
@@ -10,12 +11,26 @@ def _video_descriptor(body: dict) -> dict:
     video = body.get("video") if isinstance(body.get("video"), dict) else body
     name = str(video.get("videoFile") or video.get("fileName") or "").strip()
     normalized = name.replace("\\", "/")
-    if not name or normalized.startswith("/") or ".." in PurePosixPath(normalized).parts:
-        raise ValueError("A valid relative uploaded videoFile path is required.")
+    subfolder = str(video.get("subfolder") or "").strip().replace("\\", "/")
+    unsafe_name = (
+        not name
+        or normalized.startswith("/")
+        or normalized.startswith("//")
+        or re.match(r"^[A-Za-z]:", normalized) is not None
+        or ".." in PurePosixPath(normalized).parts
+    )
+    unsafe_subfolder = (
+        subfolder.startswith("/")
+        or subfolder.startswith("//")
+        or re.match(r"^[A-Za-z]:", subfolder) is not None
+        or ".." in PurePosixPath(subfolder).parts
+    )
+    if unsafe_name or unsafe_subfolder:
+        raise ValueError("A valid relative uploaded videoFile/subfolder path is required.")
     return {
         "videoFile": name,
         "fileName": str(video.get("fileName") or os.path.basename(name)),
-        "subfolder": str(video.get("subfolder") or ""),
+        "subfolder": subfolder,
         "type": "input",
         "assetId": str(video.get("assetId") or video.get("asset_id") or ""),
     }
