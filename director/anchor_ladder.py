@@ -1559,7 +1559,7 @@ def run_anchor_pass(
     out: dict[int, Any] = {}
     if anchors is None or not anchors.enabled:
         return out
-    wanted = {int(value) for value in only} if only else None
+    wanted = {int(value) for value in only} if only is not None else None
     rendered = 0
     reused = 0
     failures = 0
