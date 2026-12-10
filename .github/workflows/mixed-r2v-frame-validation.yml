@@ -28,6 +28,20 @@ jobs:
             xargs -0 -r -n1 node --check
       - name: Run Mixed R2V contract tests
         run: python -m unittest discover -s tests -p 'test_mixed_r2v_anchor_contract.py' -v
+      - name: Validate PowerShell installer syntax
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Join-Path $PWD "Install_Mixed_R2V.ps1"),
+            [ref]$tokens,
+            [ref]$errors
+          ) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error $_.Message }
+            exit 1
+          }
       - name: Build complete Mixed R2V package
         shell: bash
         run: |
