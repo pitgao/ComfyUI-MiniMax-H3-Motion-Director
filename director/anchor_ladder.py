@@ -1304,6 +1304,7 @@ def build_anchor_segment(plan, item: AnchorItem):
     )
     segment.anchor_index = int(item.index)
     segment.seed_override = int(item.seed)
+    segment.mixed_reference_video_enabled = bool(getattr(owner, "mixed_reference_video_enabled", True))
     return segment
 
 
