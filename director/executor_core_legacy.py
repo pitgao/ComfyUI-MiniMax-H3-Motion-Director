@@ -1293,6 +1293,13 @@ def execute_director_plan_core(
 
     if plan.anchors is not None and getattr(plan.anchors, "enabled", False):
         only_indices = tuple(getattr(plan.anchors, "only_indices", ()) or ())
+        needed_boundaries = tuple(sorted({
+            boundary
+            for seg in all_segments
+            if int(seg.index) in run_indices and getattr(seg, "task_key", "") == "r2v"
+            for boundary in (int(seg.timeline_index), int(seg.timeline_index) + 1)
+        }))
+        render_indices = only_indices if only_indices else needed_boundaries
         if bool(getattr(plan.anchors, "render_pass", True)) or only_indices:
             anchor_tensors = anchor_ladder.run_anchor_pass(
                 plan,
@@ -1300,7 +1307,7 @@ def execute_director_plan_core(
                 render=lambda anchor_segment: _run_one_segment(anchor_segment, progress_index=0)[0],
                 reports=reports,
                 warnings=warning_messages,
-                only=only_indices or None,
+                only=render_indices,
                 force=bool(getattr(plan.anchors, "force_render", False)),
             )
         else:
