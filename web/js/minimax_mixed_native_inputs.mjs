@@ -21,6 +21,8 @@ function ensureNativeStyles() {
 .mmx-mixed-root .mmx-mixed-continuity-panel>b{margin:0!important;white-space:nowrap}
 .mmx-mixed-root .mmx-mixed-continuity-panel .mmx-mixed-toggle{display:inline-flex!important;align-items:center!important;gap:6px!important;margin:0!important;padding:4px 8px!important;white-space:nowrap}
 .bd-batch-src.mmx-mixed-native-slot,.bd-fl2v-slot.mmx-mixed-native-slot{position:relative!important}
+.mmx-mixed-root .bd-batch-ref .cap{position:absolute;left:0;right:0;bottom:0;padding:14px 6px 5px;background:linear-gradient(180deg,transparent,rgba(0,0,0,.78));color:#ddd;font-size:10px;font-weight:600;text-align:center;pointer-events:none;z-index:2}
+.mmx-mixed-root .bd-r2v-meta .mmx-mixed-prompt-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#cfcfcf;font-size:10px;font-weight:600}
 .mmx-mixed-slot-tools{position:absolute;left:7px;right:7px;bottom:7px;z-index:8;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px;pointer-events:auto}
 .mmx-mixed-slot-tools .bd-btn{flex:1 1 70px;min-width:0;padding:3px 5px;font-size:10px;white-space:nowrap;writing-mode:horizontal-tb!important;background:rgba(18,18,18,.88);backdrop-filter:blur(2px)}
 .mmx-mixed-slot-tools .bd-btn.active{border-color:#4fff8f;color:#4fff8f;background:rgba(22,56,35,.92)}
@@ -57,10 +59,25 @@ function descriptorName(item, fallback = "") {
 
 // Keep the visible prompt token adjacent to the source filename. This is a UI
 // label only; it never renames or mutates the uploaded asset.
+function promptReferenceToken(kind, slotIndex) {
+    return `<${kind} ${slotIndex + 1}>`;
+}
+
 function promptReferenceLabel(kind, slotIndex, item) {
-    const token = `<${kind} ${slotIndex + 1}>`;
-    const name = descriptorName(item).replace(/\\/g, "/").split("/").pop();
+    const token = promptReferenceToken(kind, slotIndex);
+    const name = descriptorName(item).split(/[\\\\/]/).pop();
     return name ? `${token}  ${name}` : token;
+}
+
+function appendPromptReferenceName(el, item) {
+    const name = descriptorName(item).split(/[\\\\/]/).pop();
+    const meta = el.querySelector(".bd-r2v-meta");
+    const tag = meta?.querySelector(".tag");
+    if (!name || !meta || !tag) return;
+    const filename = document.createElement("span");
+    filename.className = "mmx-mixed-prompt-name";
+    filename.textContent = name;
+    tag.after(filename);
 }
 
 function indexed(items) {
@@ -492,6 +509,8 @@ function pictureSlot(ctx, key, item, slotIndex) {
     const { seg, mutate, upload, viewUrl, status, tr } = ctx;
     const el = document.createElement("div");
     el.className = "bd-batch-ref";
+    const pictureLabel = promptReferenceLabel("Picture", slotIndex, item);
+    el.title = tr("ref.clickUploadMove", { label: pictureLabel });
     if (item?.imageFile) {
         el.classList.add("has-img");
         const img = document.createElement("img");
@@ -499,7 +518,7 @@ function pictureSlot(ctx, key, item, slotIndex) {
         img.draggable = false;
         const cap = document.createElement("span");
         cap.className = "cap";
-        cap.textContent = promptReferenceLabel("Picture", slotIndex, item);
+        cap.textContent = pictureLabel;
         const x = document.createElement("span");
         x.className = "x";
         x.textContent = "×";
@@ -515,7 +534,7 @@ function pictureSlot(ctx, key, item, slotIndex) {
     } else {
         const cap = document.createElement("span");
         cap.className = "cap";
-        cap.textContent = promptReferenceLabel("Picture", slotIndex, null);
+        cap.textContent = pictureLabel;
         el.appendChild(cap);
     }
     el.onclick = (event) => {
@@ -613,8 +632,9 @@ function renderVideoAssetSlot(ctx, key, index) {
         r2v: true,
         onRemove: remove,
         onPairedAudio: addPairedAudio,
-        labelOverride: promptReferenceLabel("Video", index, item),
+        labelOverride: promptReferenceToken("Video", index),
     });
+    appendPromptReferenceName(el, item);
     el.onclick = async (event) => {
         // Match native R2V hit zones: thumbnail plays; the metadata/filename
         // area replaces the selected file. Never let transport controls upload.
@@ -656,8 +676,9 @@ function renderAudioAssetSlot(ctx, key, index) {
             values.splice(index, 1);
             seg.inputs[key] = indexed(values);
         }),
-        labelOverride: promptReferenceLabel("Audio", index, item),
+        labelOverride: promptReferenceToken("Audio", index),
     });
+    appendPromptReferenceName(el, item);
     el.onclick = async (event) => {
         // Match native R2V: thumbnail plays; metadata/filename replaces audio.
         if (event.target.closest?.(".bd-r2v-play,.bd-r2v-dur,.bd-r2v-progress,.x,video,audio,button")) return;
