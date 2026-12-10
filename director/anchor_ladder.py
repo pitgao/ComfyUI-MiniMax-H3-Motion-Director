@@ -1267,6 +1267,7 @@ def expand_segment_prompt(
 def build_anchor_segment(plan, item: AnchorItem):
     """Build a standalone R2V segment used to render one boundary anchor."""
     from .plan import SegmentPlan
+    from .context_links import ContextLink
 
     segments = list(getattr(plan, "segments", []) or [])
     if not segments:
@@ -1301,6 +1302,7 @@ def build_anchor_segment(plan, item: AnchorItem):
         ref_videos=list(getattr(owner, "ref_videos", None) or []),
         negative_prompt=getattr(owner, "negative_prompt", "") or "",
         ui_index=offset,
+        context_link=ContextLink(enabled=False, visual=False, audio=False, explicit=True),
     )
     segment.anchor_index = int(item.index)
     segment.seed_override = int(item.seed)
