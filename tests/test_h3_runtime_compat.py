@@ -220,11 +220,9 @@ class RuntimeCompatContractTests(unittest.TestCase):
         wrapped = h3_payload._make_legacy_wrapper(LegacyH3.extra_conds)
         out = wrapped(
             LegacyH3(),
-            {
-                "minimax_keyframes": [{"latent": kfv, "audio_latent": kfa}],
-                "minimax_refs": [{"latent": rfv, "audio_latent": rfa}],
-                "minimax_frame_count": 124,
-            },
+            minimax_keyframes=[{"latent": kfv, "audio_latent": kfa}],
+            minimax_refs=[{"latent": rfv, "audio_latent": rfa}],
+            minimax_frame_count=124,
         )
         payload = out["minimax_payload"].cond
         self.assertEqual(payload["cond_video_latents"], [kfv, rfv])
