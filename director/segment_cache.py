@@ -86,6 +86,18 @@ def segment_cache_fingerprint(seg: SegmentPlan, plan: DirectorPlan) -> dict[str,
         ],
         "ref_audios": ref_audio_files,
         "ref_videos": ref_video_files,
+        "mixed_frame_anchor_pipeline": "mixed_r2v_native_guides_v1",
+        "mixed_frame_anchors": {
+            edge: {
+                "source": str(item.get("source") or ""),
+                "asset_id": str(item.get("asset_id") or ""),
+                "frame_index": item.get("frame_index"),
+                "time_sec": item.get("time_sec"),
+                "source_video": str(item.get("source_video") or ""),
+                "tensor": tensor_fingerprint(item.get("tensor")),
+            }
+            for edge, item in sorted((getattr(seg, "mixed_frame_anchors", None) or {}).items())
+        },
         "ref_video": ref_video_file,
         "ref_video_start": seg.reference_video_start_frame,
         "continuity": plan.continuity_enabled,
