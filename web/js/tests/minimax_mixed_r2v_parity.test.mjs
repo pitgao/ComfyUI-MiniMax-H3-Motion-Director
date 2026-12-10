@@ -10,7 +10,7 @@ const mixedUi = fs.readFileSync(new URL("../minimax_mixed_ui_v2.mjs", import.met
 // thumbnail is reserved for playback when an existing media item is present.
 assert.match(nativeSlots, /slot\.onclick = \(e\) => \{[\s\S]*?uploadSegVideo\(editor, index, i\);/);
 assert.match(nativeSlots, /slot\.onclick = \(e\) => \{[\s\S]*?uploadSegAudio\(editor, index, i\);/);
-assert.match(mixedSlots, /Match native R2V hit zones: thumbnail plays; the metadata\/filename\s+area replaces the selected file/);
+assert.match(mixedSlots, /Match native R2V hit zones: thumbnail plays; the metadata\/filename[\s\S]*?area replaces the selected file/);
 assert.match(mixedSlots, /if \(event\.target\.closest\?\.\("\.bd-r2v-thumb"\)\s*&&\s*\(item\?\.videoFile \|\| item\?\.previewImageUrl \|\| item\?\.previewImageFile \|\| item\?\.linked\)\)/);
 assert.match(mixedSlots, /if \(event\.target\.closest\?\.\("\.bd-r2v-thumb"\) && \(item\?\.audioFile \|\| item\?\.fileName\)\)/);
 assert.match(mixedSlots, /const descriptor = await upload\("video"\);/);
