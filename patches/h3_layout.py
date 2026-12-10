@@ -10,6 +10,8 @@ import logging
 import torch
 import comfy.ldm.minimax.model as mm
 
+from .runtime_compat import find_patch, install_idempotent_wrapper, signature_parameters
+
 from .markers import MC_AUDIO_KEY, MC_KEY
 
 _LOG = logging.getLogger("h3_motion_context")
@@ -17,6 +19,9 @@ _orig_init = None
 _applied = False
 _failure_reason = None
 _native_guides = False
+_mode = "uninitialized"
+_PATCH_ID = "motion-director.h3-layout"
+_PATCH_VERSION = 2
 
 
 def _frame_count(latent_t):
@@ -162,31 +167,88 @@ def _self_test():
 
 
 def apply_patch():
-    global _orig_init, _applied, _failure_reason, _native_guides
+    global _orig_init, _applied, _failure_reason, _native_guides, _mode
     if _applied:
         return True
+
+    try:
+        current = inspect.getattr_static(mm.PackedLayout, "__init__")
+    except Exception:
+        _failure_reason = "MiniMax H3 PackedLayout.__init__ was not found"
+        _mode = "unsupported"
+        return False
+
+    existing, marker = find_patch(current, _PATCH_ID)
+    if marker is not None:
+        _applied = True
+        metadata = marker.get("metadata", {})
+        _native_guides = bool(metadata.get("native_guides", False))
+        _mode = metadata.get("mode", "already-installed")
+        _failure_reason = None
+        _LOG.info(
+            "h3_motion_context: PackedLayout compatibility already installed "
+            "(%s; wrapper chain recognized)",
+            _mode,
+        )
+        return True
+
     for name in ("PackedLayout", "FRAME_RESCALE", "FRAME_PER_TOKEN"):
         if not hasattr(mm, name):
             _failure_reason = "MiniMax H3 model module is missing %s" % name
+            _mode = "unsupported"
             return False
 
-    _orig_init = mm.PackedLayout.__init__
+    _orig_init = current
     try:
-        params = inspect.signature(_orig_init).parameters
-        _native_guides = "frame_count" not in params
+        params = signature_parameters(_orig_init)
+        if not {"keyframes", "refs"}.issubset(params):
+            raise RuntimeError(
+                "PackedLayout.__init__ no longer exposes the keyframes/refs API"
+            )
+        if "frame_count" in params:
+            _native_guides = False
+            mode = "legacy-layout"
+        else:
+            _native_guides = True
+            mode = "native-guides-layout-bridge"
         _self_test()
     except Exception as exc:
         _failure_reason = str(exc)
         _orig_init = None
-        _LOG.warning("h3_motion_context: layout compatibility self-test failed (%s)", exc)
+        _mode = "unsupported"
+        _LOG.warning(
+            "h3_motion_context: layout compatibility self-test failed (%s); "
+            "no patch installed",
+            exc,
+        )
         return False
 
-    mm.PackedLayout.__init__ = _patched_init
+    status, reason, installed_marker = install_idempotent_wrapper(
+        mm.PackedLayout,
+        "__init__",
+        patch_id=_PATCH_ID,
+        version=_PATCH_VERSION,
+        wrapper_factory=lambda original: _patched_init,
+        expected_module="comfy.ldm.minimax.model",
+        metadata={"mode": mode, "native_guides": _native_guides},
+    )
+    if status not in ("installed", "already", "wrapped"):
+        _failure_reason = reason or "PackedLayout wrapper installation failed"
+        _orig_init = None
+        _mode = "unsupported"
+        _LOG.warning(
+            "h3_motion_context: layout patch not installed (%s)",
+            _failure_reason,
+        )
+        return False
+
     _applied = True
     _failure_reason = None
+    _mode = mode
     _LOG.info(
-        "h3_motion_context: layout compatibility enabled (%s H3 guides)",
-        "native" if _native_guides else "legacy",
+        "h3_motion_context: layout compatibility active (%s; %s)",
+        mode,
+        status,
     )
     return True
 
@@ -197,6 +259,10 @@ def is_applied():
 
 def failure_reason():
     return _failure_reason
+
+
+def patch_mode():
+    return _mode
 
 
 def native_guides_available():
