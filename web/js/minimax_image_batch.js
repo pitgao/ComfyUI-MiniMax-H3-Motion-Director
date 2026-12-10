@@ -987,7 +987,7 @@ function r2vSlotLabel(editor, index, kind, slot, ref, file) {
         : fallback;
 }
 
-function renderAudioSlot(el, ref, slot, index, editor, { r2v = false } = {}) {
+export function renderAudioSlot(el, ref, slot, index, editor, { r2v = false, onRemove = null } = {}) {
     const label = r2v
         ? r2vSlotLabel(editor, index, "audio", slot, ref, ref?.audioFile || ref?.fileName)
         : refAudioLabel(slot);
@@ -1038,7 +1038,7 @@ function renderAudioSlot(el, ref, slot, index, editor, { r2v = false } = {}) {
             const x = document.createElement("span");
             x.className = "x";
             x.textContent = "×";
-            x.onclick = (e) => { e.stopPropagation(); removeSegAudio(editor, index, slot); };
+            x.onclick = (e) => { e.stopPropagation(); if (typeof onRemove === "function") onRemove(e); else removeSegAudio(editor, index, slot); };
             el.appendChild(x);
         } else {
             thumb.textContent = "♪";
@@ -1067,7 +1067,7 @@ function renderAudioSlot(el, ref, slot, index, editor, { r2v = false } = {}) {
     }
 }
 
-function renderVideoSlot(el, ref, slot, index, editor, { r2v = false } = {}) {
+export function renderVideoSlot(el, ref, slot, index, editor, { r2v = false, onRemove = null, onPairedAudio = null } = {}) {
     const label = r2v
         ? r2vSlotLabel(editor, index, "video", slot, ref, ref?.videoFile || ref?.fileName)
         : refVideoLabel(slot);
@@ -1101,7 +1101,7 @@ function renderVideoSlot(el, ref, slot, index, editor, { r2v = false } = {}) {
             audioButton.onclick = (event) => {
                 event.preventDefault();
                 event.stopPropagation();
-                uploadSegVideoAudio(editor, index, slot);
+                if (typeof onPairedAudio === "function") onPairedAudio(event); else uploadSegVideoAudio(editor, index, slot);
             };
             meta.appendChild(audioButton);
         }
@@ -1142,7 +1142,7 @@ function renderVideoSlot(el, ref, slot, index, editor, { r2v = false } = {}) {
             const x = document.createElement("span");
             x.className = "x";
             x.textContent = "×";
-            x.onclick = (e) => { e.stopPropagation(); removeSegVideo(editor, index, slot); };
+            x.onclick = (e) => { e.stopPropagation(); if (typeof onRemove === "function") onRemove(e); else removeSegVideo(editor, index, slot); };
             el.appendChild(x);
         } else if (posterSrc) {
             // External IMAGE-batch video: show upstream first-frame poster (no file path).
