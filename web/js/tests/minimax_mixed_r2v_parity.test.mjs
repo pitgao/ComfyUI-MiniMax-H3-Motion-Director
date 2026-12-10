@@ -28,7 +28,7 @@ assert.match(audioUi, /refreshTimeline = \(\) => \{[\s\S]*?ctx\.segmentSec = seg
 assert.match(audioUi, /if \(!rows\.length\) \{ panel\.hidden = true; return; \}\s*panel\.hidden = false;/);
 assert.match(audioUi, /const items = Array\.isArray\(segment\.inputs\?\.referenceAudios\)/);
 assert.match(mixedUi, /mountMixedAudioRoleUi\(\{/);
-assert.match(audioUi, /function syncAudioRoleUi\(node\) \{[\\s\\S]*?if \(editor\.isMixedMode\?\.\(\)\) return false;/);
-assert.match(audioUi, /if \(editor\.isMixedMode\?\.\(\)\) return false;[\\s\\S]*?const key = taskKey\(editor\);/);
+assert.match(audioUi, /function syncAudioRoleUi\(node\) \{[\s\S]*?if \(editor\.isMixedMode\?\.\(\)\) return false;/);
+assert.match(audioUi, /if \(editor\.isMixedMode\?\.\(\)\) return false;[\s\S]*?const key = taskKey\(editor\);/);
 
 console.log("Mixed R2V interaction parity contract passed");
