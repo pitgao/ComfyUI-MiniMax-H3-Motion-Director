@@ -94,6 +94,8 @@ def segment_cache_fingerprint(seg: SegmentPlan, plan: DirectorPlan) -> dict[str,
                 "asset_id": str(item.get("asset_id") or ""),
                 "frame_index": item.get("frame_index"),
                 "time_sec": item.get("time_sec"),
+                "requested_frame_index": item.get("requested_frame_index"),
+                "requested_time_sec": item.get("requested_time_sec"),
                 "source_video": str(item.get("source_video") or ""),
                 "tensor": tensor_fingerprint(item.get("tensor")),
             }
