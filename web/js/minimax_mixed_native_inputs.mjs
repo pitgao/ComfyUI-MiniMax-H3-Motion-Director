@@ -696,6 +696,118 @@ function renderReferenceVideoSection(assets, ctx) {
     assets.appendChild(section);
 }
 
+function renderFrameAnchorSection(assets, ctx) {
+    const { seg, mutate, upload, viewUrl, extractVideoFrame, status, tr } = ctx;
+    const inputs = ensureInputs(seg);
+    inputs.frameAnchors = inputs.frameAnchors && typeof inputs.frameAnchors === "object" ? inputs.frameAnchors : {};
+    const panel = r2vSection("H3 首尾帧硬绑定", "");
+    const videoToggle = document.createElement("label");
+    videoToggle.className = "mmx-mixed-toggle";
+    const videoEnabled = document.createElement("input");
+    videoEnabled.type = "checkbox";
+    videoEnabled.checked = inputs.referenceVideoEnabled !== false;
+    videoEnabled.onchange = () => mutate(() => { ensureInputs(seg).referenceVideoEnabled = videoEnabled.checked; });
+    const videoText = document.createElement("span");
+    videoText.textContent = "将参考视频作为 H3 动作/镜头参考传入";
+    videoToggle.append(videoEnabled, videoText);
+    panel.appendChild(videoToggle);
+
+    for (const edge of ["first", "last"]) {
+        const config = inputs.frameAnchors[edge] || { enabled: false, source: "video" };
+        inputs.frameAnchors[edge] = config;
+        const row = document.createElement("div");
+        row.className = "mmx-mixed-frame-anchor";
+        const title = document.createElement("b");
+        title.textContent = edge === "first" ? "首帧绑定（可见帧 0）" : "尾帧绑定（最后一个可见帧）";
+        const enabledLabel = document.createElement("label");
+        enabledLabel.className = "mmx-mixed-toggle";
+        const enabled = document.createElement("input");
+        enabled.type = "checkbox";
+        enabled.checked = !!config.enabled;
+        enabled.onchange = () => mutate(() => { ensureInputs(seg).frameAnchors[edge].enabled = enabled.checked; });
+        enabledLabel.append(enabled, document.createTextNode("启用硬绑定"));
+        const source = document.createElement("select");
+        source.className = "bd-select";
+        for (const pair of [["video", "从参考视频抽帧"], ["image", "上传独立图片"]]) {
+            const option = document.createElement("option");
+            option.value = pair[0]; option.textContent = pair[1]; source.appendChild(option);
+        }
+        source.value = config.source === "image" ? "image" : "video";
+        source.onchange = () => mutate(() => { ensureInputs(seg).frameAnchors[edge].source = source.value; });
+        row.append(title, enabledLabel, source);
+
+        if (source.value === "video") {
+            const videos = Array.isArray(inputs.referenceVideos) ? inputs.referenceVideos : [];
+            const selector = document.createElement("select");
+            selector.className = "bd-select";
+            videos.forEach((video, index) => {
+                const option = document.createElement("option");
+                option.value = String(index);
+                option.textContent = video?.fileName || video?.videoFile || ("参考视频 " + (index + 1));
+                selector.appendChild(option);
+            });
+            selector.value = String(Math.max(0, Math.min(videos.length - 1, Number(config.videoIndex) || 0)));
+            selector.disabled = videos.length === 0;
+            selector.onchange = () => mutate(() => { ensureInputs(seg).frameAnchors[edge].videoIndex = Number(selector.value); });
+            const time = document.createElement("input");
+            time.type = "text";
+            time.placeholder = edge === "last" ? "last（原视频真实尾帧）或秒数" : "秒数，例如 0";
+            time.value = String(config.timeSec ?? (edge === "last" ? "last" : "0"));
+            time.onchange = () => mutate(() => {
+                const raw = String(time.value || "").trim().toLowerCase();
+                const target = ensureInputs(seg).frameAnchors[edge];
+                if (raw === "last") { target.frameIndex = "last"; delete target.timeSec; }
+                else { target.timeSec = Math.max(0, Number(raw) || 0); delete target.frameIndex; }
+            });
+            const extract = button("抽取并预览", async () => {
+                const video = videos[Number(selector.value)];
+                if (!video) { status?.("请先上传参考视频。", "error"); return; }
+                try {
+                    const raw = String(time.value || "").trim().toLowerCase();
+                    const result = await extractVideoFrame(video, raw === "last" ? { frameIndex: "last" } : { timeSec: Math.max(0, Number(raw) || 0) });
+                    mutate(() => {
+                        const target = ensureInputs(seg).frameAnchors[edge];
+                        target.enabled = true;
+                        target.source = "video";
+                        target.videoIndex = Number(selector.value);
+                        target.image = result;
+                        target.sourceVideo = video.videoFile || video.fileName || "";
+                        if (raw === "last") { target.frameIndex = "last"; delete target.timeSec; }
+                        else { target.timeSec = Math.max(0, Number(raw) || 0); delete target.frameIndex; }
+                    });
+                    status?.("已提取原视频帧 " + result.frameIndex + "（" + Number(result.timeSec).toFixed(3) + "s）。", "ok");
+                } catch (error) { status?.(error?.message || String(error), "error"); }
+            }, { disabled: videos.length === 0 });
+            row.append(selector, time, extract);
+        } else {
+            const choose = button(config.image?.imageFile ? "更换图片" : "上传图片", async () => {
+                try {
+                    const image = await upload("image");
+                    if (!image) return;
+                    mutate(() => {
+                        const target = ensureInputs(seg).frameAnchors[edge];
+                        target.enabled = true; target.source = "image"; target.image = image;
+                    });
+                } catch (error) { status?.(error?.message || String(error), "error"); }
+            });
+            row.appendChild(choose);
+        }
+        if (config.image?.imageFile) {
+            const preview = document.createElement("img");
+            preview.src = viewUrl(config.image);
+            preview.alt = edge === "first" ? "首帧绑定预览" : "尾帧绑定预览";
+            preview.style.cssText = "width:120px;height:68px;object-fit:contain;background:#111;border:1px solid #444;border-radius:4px";
+            row.appendChild(preview);
+            const info = document.createElement("span");
+            info.className = "bd-meta";
+            info.textContent = config.image.frameIndex != null ? ("源帧 " + config.image.frameIndex + " / " + Number(config.image.timeSec || 0).toFixed(3) + "s") : "独立上传图片";
+            row.appendChild(info);
+        }
+        panel.appendChild(row);
+    }
+    assets.appendChild(panel);
+}
+
 function renderReferenceAudioSection(assets, ctx) {
     const { seg, tr } = ctx;
     const items = Array.isArray(ensureInputs(seg).referenceAudios) ? seg.inputs.referenceAudios : [];
@@ -812,7 +924,10 @@ function renderR2vLike(container, ctx, { sourceVideo = false } = {}) {
     main.className = "bd-batch-r2v-main";
     if (sourceVideo) renderSourceVideoSection(assets, ctx);
     renderPictureSection(assets, ctx);
-    if (!sourceVideo) renderReferenceVideoSection(assets, ctx);
+    if (!sourceVideo) {
+        renderReferenceVideoSection(assets, ctx);
+        renderFrameAnchorSection(assets, ctx);
+    }
     renderReferenceAudioSection(assets, ctx);
     appendPrompt(main, seg, onPromptInput, tr);
     body.append(assets, main);
