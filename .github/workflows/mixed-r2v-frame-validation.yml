@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/mixed-r2v-anchor-video-frames
+      - feature/idempotent-h3-runtime-compat
   pull_request:
     branches:
       - main
@@ -26,8 +27,10 @@ jobs:
         run: |
           find web -type f \( -name '*.mjs' -o -name '*.js' \) -print0 |
             xargs -0 -r -n1 node --check
-      - name: Run Mixed R2V contract tests
-        run: python -m unittest discover -s tests -p 'test_mixed_r2v_anchor_contract.py' -v
+      - name: Run plugin contract tests
+        run: python -m unittest discover -s tests -p 'test_*_contract.py' -v
+      - name: Run runtime compatibility tests
+        run: python -m unittest discover -s tests -p 'test_h3_runtime_compat.py' -v
       - name: Validate PowerShell installer syntax
         shell: pwsh
         run: |
@@ -53,7 +56,7 @@ jobs:
           cp Install_Mixed_R2V.ps1 README_Mixed_R2V_Install.md "$PACKAGE_ROOT/"
           {
             echo "Repository: pitgao/ComfyUI-MiniMax-H3-Motion-Director"
-            echo "Branch: feature/mixed-r2v-anchor-video-frames"
+            echo "Branch: $(git branch --show-current)"
             echo "Commit: $(git rev-parse HEAD)"
             echo "Base: b5dfbe15fda5eb81c15704650ab5ed324a8a08ba"
             echo "Built UTC: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
