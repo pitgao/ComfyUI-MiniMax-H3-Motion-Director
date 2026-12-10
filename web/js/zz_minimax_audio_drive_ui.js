@@ -825,9 +825,12 @@ function wrap(nodeType) {
     };
 }
 
-app.registerExtension({
+if (!globalThis.__MMX_AUDIO_ROLES_EXTENSION_REGISTERED__) {
+    globalThis.__MMX_AUDIO_ROLES_EXTENSION_REGISTERED__ = true;
+    app.registerExtension({
     name: "MiniMaxH3.MotionDirector.AudioRoles",
     beforeRegisterNodeDef(nodeType, nodeData) {
         if (nodeData?.name === DIRECTOR_CLASS) wrap(nodeType);
     },
-});
+    });
+}
