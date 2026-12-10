@@ -743,6 +743,10 @@ export function mountMixedUI({ host, editor, initialState, onChange }) {
                 mutate(() => {
                     if (key === "reground") {
                         rightSeg.reground = rightSeg.reground !== true;
+                        if (rightSeg.reground) {
+                            rightSeg.continuity = rightSeg.continuity || {};
+                            rightSeg.continuity.visual = true;
+                        }
                     } else {
                         rightSeg.continuity = rightSeg.continuity || {};
                         rightSeg.continuity[key] = !rightSeg.continuity[key];
