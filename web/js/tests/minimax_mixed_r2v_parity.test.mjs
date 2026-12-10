@@ -16,6 +16,14 @@ assert.match(mixedSlots, /if \(event\.target\.closest\?\.\("\.bd-r2v-thumb"\) &&
 assert.match(mixedSlots, /const descriptor = await upload\("video"\);/);
 assert.match(mixedSlots, /const descriptor = await upload\("audio"\);/);
 
+// Mixed asset captions expose the exact prompt tokens beside the filename.
+assert.match(mixedSlots, /function promptReferenceLabel\(kind, slotIndex, item\)/);
+assert.match(mixedSlots, /promptReferenceLabel\("Picture", slotIndex, item\)/);
+assert.match(mixedSlots, /promptReferenceLabel\("Picture", slotIndex, null\)/);
+assert.match(mixedSlots, /labelOverride: promptReferenceLabel\("Video", index, item\)/);
+assert.match(mixedSlots, /labelOverride: promptReferenceLabel\("Audio", index, item\)/);
+assert.match(nativeSlots, /labelOverride = null/);
+
 // Empty thumbnail slots must remain upload targets; only existing media turns
 // thumbnail clicks into playback/no-op. Metadata clicks still replace files.
 assert.doesNotMatch(mixedSlots, /if \(event\.target\.closest\?\.\("\.bd-r2v-thumb"\)\) \{\s*if \(item\?\.videoFile\)/);
