@@ -100,6 +100,34 @@ def _load_source_clip(
     return clip
 
 
+def _paired_video_audio_items(video_items: Any) -> list[dict[str, Any]]:
+    """Translate Mixed video-slot paired audio into the official ref-video-audio schema."""
+    out: list[dict[str, Any]] = []
+    for video_item in video_items or []:
+        if not isinstance(video_item, Mapping):
+            continue
+        paired_path = str(
+            video_item.get("pairedAudioFile")
+            or video_item.get("paired_audio_file")
+            or ""
+        ).strip()
+        if not paired_path:
+            continue
+        video_index = int(video_item.get("index", video_item.get("slot", len(out))))
+        out.append({
+            "index": video_index,
+            "audioFile": paired_path,
+            "assetId": str(
+                video_item.get("pairedAudioAssetId")
+                or video_item.get("paired_audio_asset_id")
+                or f"paired-video-audio-{video_item.get('assetId') or video_item.get('id') or video_index}"
+            ),
+            "type": video_item.get("pairedAudioType") or video_item.get("type") or "input",
+            "subfolder": video_item.get("pairedAudioSubfolder") or "",
+        })
+    return out
+
+
 def build_mixed_director_plan(
     timeline: Mapping[str, Any],
     *,
@@ -218,26 +246,7 @@ def build_mixed_director_plan(
             # H3 accepts the soundtrack paired with each reference video through
             # a separate ref_video_audios payload. Keep the video slot index so
             # the official node can associate the exact audio with its video.
-            paired_audio_items = []
-            for video_item in video_items:
-                if not isinstance(video_item, Mapping):
-                    continue
-                paired_path = str(video_item.get("pairedAudioFile") or video_item.get("paired_audio_file") or "").strip()
-                if not paired_path:
-                    continue
-                video_index = int(video_item.get("index", video_item.get("slot", len(paired_audio_items))))
-                paired_audio_items.append({
-                    "index": video_index,
-                    "audioFile": paired_path,
-                    "assetId": str(
-                        video_item.get("pairedAudioAssetId")
-                        or video_item.get("paired_audio_asset_id")
-                        or f"paired-video-audio-{video_item.get('assetId') or video_item.get('id') or video_index}"
-                    ),
-                    "type": video_item.get("pairedAudioType") or video_item.get("type") or "input",
-                    "subfolder": video_item.get("pairedAudioSubfolder") or video_item.get("subfolder") or "",
-                })
-            ref_video_audios = _load_ref_audios(paired_audio_items)
+            ref_video_audios = _load_ref_audios(_paired_video_audio_items(video_items))
             frame_anchors = {}
             anchor_config = inputs.get("frameAnchors") or {}
             for edge in ("first", "last"):
