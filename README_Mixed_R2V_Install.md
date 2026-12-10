@@ -88,7 +88,7 @@ Anchor Ladder 文件位于 ComfyUI 输出目录下的 `minimax_seg_cache/<node_i
 3. 在解压后的根目录打开 PowerShell，执行：
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\Install_Mixed_R2V.ps1
+pwsh -NoProfile -ExecutionPolicy Bypass -File .\Install_Mixed_R2V.ps1
 ```
 4. 默认安装到：
 
