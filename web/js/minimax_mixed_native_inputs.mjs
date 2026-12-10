@@ -592,6 +592,7 @@ function renderVideoAssetSlot(ctx, key, index) {
         thumb.appendChild(video);
         const paired = document.createElement("div");
         paired.className = "mmx-mixed-paired-audio";
+        paired.style.cssText = "display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:5px 0";
         const pairedButton = document.createElement("button");
         pairedButton.type = "button";
         pairedButton.className = "bd-btn bd-btn-secondary";
