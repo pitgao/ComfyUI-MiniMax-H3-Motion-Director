@@ -1371,11 +1371,10 @@ def execute_director_plan_core(
                         except Exception as exc:
                             log.warning("Mixed R2V anchor boundary %d could not be read: %s", boundary, exc)
                 if tensor is None:
-                    warning_messages.append(
+                    raise ValueError(
                         f"Segment {seg.timeline_index + 1}: {edge} hard binding requested Anchor Ladder "
-                        f"boundary {boundary + 1}, but no usable anchor PNG exists."
+                        f"boundary {boundary + 1}, but no usable anchor PNG exists. Render/approve that boundary first."
                     )
-                    continue
                 item["tensor"] = tensor[:1].clone()
                 item["asset_id"] = f"anchor-ladder:{boundary}"
                 item["source"] = "anchor_ladder"
