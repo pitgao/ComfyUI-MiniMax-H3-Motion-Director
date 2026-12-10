@@ -203,16 +203,40 @@ def build_mixed_director_plan(
                 or []
             )
             ref_video_enabled = bool(inputs.get("referenceVideoEnabled", True))
+            video_items = (
+                inputs.get("referenceVideos")
+                or inputs.get("refVideos")
+                or inputs.get("ref_videos")
+                or []
+            ) if ref_video_enabled else []
             ref_videos = _load_ref_videos(
-                (
-                    inputs.get("referenceVideos")
-                    or inputs.get("refVideos")
-                    or inputs.get("ref_videos")
-                    or []
-                ) if ref_video_enabled else [],
+                video_items,
                 mixed,
                 max(5, frame_count),
             )
+            # H3 accepts the soundtrack paired with each reference video through
+            # a separate ref_video_audios payload. Keep the video slot index so
+            # the official node can associate the exact audio with its video.
+            paired_audio_items = []
+            for video_item in video_items:
+                if not isinstance(video_item, Mapping):
+                    continue
+                paired_path = str(video_item.get("pairedAudioFile") or video_item.get("paired_audio_file") or "").strip()
+                if not paired_path:
+                    continue
+                video_index = int(video_item.get("index", video_item.get("slot", len(paired_audio_items))))
+                paired_audio_items.append({
+                    "index": video_index,
+                    "audioFile": paired_path,
+                    "assetId": str(
+                        video_item.get("pairedAudioAssetId")
+                        or video_item.get("paired_audio_asset_id")
+                        or f"paired-video-audio-{video_item.get('assetId') or video_item.get('id') or video_index}"
+                    ),
+                    "type": video_item.get("pairedAudioType") or video_item.get("type") or "input",
+                    "subfolder": video_item.get("pairedAudioSubfolder") or video_item.get("subfolder") or "",
+                })
+            ref_video_audios = _load_ref_audios(paired_audio_items)
             frame_anchors = {}
             anchor_config = inputs.get("frameAnchors") or {}
             for edge in ("first", "last"):
@@ -288,6 +312,7 @@ def build_mixed_director_plan(
             refs=refs,
             ref_audios=ref_audios,
             ref_videos=ref_videos,
+            ref_video_audios=ref_video_audios if mode == "r2v" else [],
             mixed_frame_anchors=frame_anchors if mode == "r2v" else {},
             source_clip=source_clip,
             context_link=context_link,
