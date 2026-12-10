@@ -31,6 +31,16 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_*_contract.py' -v
       - name: Run runtime compatibility tests
         run: python -m unittest discover -s tests -p 'test_h3_runtime_compat.py' -v
+      - name: Run JavaScript regression tests
+        run: |
+          node --test \
+            web/js/tests/minimax_audio_roles.test.mjs \
+            web/js/tests/minimax_mixed_state.test.mjs \
+            web/js/tests/minimax_mixed_interactions.test.mjs \
+            web/js/tests/minimax_run_selection.test.mjs \
+            web/js/tests/minimax_mixed_native_contract.test.mjs \
+            web/js/tests/minimax_mixed_cache_key.test.mjs \
+            web/js/tests/minimax_mixed_r2v_parity.test.mjs
       - name: Validate PowerShell installer syntax
         shell: pwsh
         run: |
