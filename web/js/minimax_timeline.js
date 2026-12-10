@@ -165,6 +165,7 @@ import {
     syncMixedGlobalsFromWidgets,
 } from "./minimax_mixed_ui.mjs?boot=mixed_issue16_v2";
 import { normalizeMixedTimeline } from "./minimax_mixed_state.mjs?boot=mixed_native_v6";
+import { installAnchorStrip } from "./minimax_anchor_strip.mjs?boot=anchor_ladder_v1";
 
 const RULER_H = 24;
 const SEG_LABEL_H = 20;
@@ -4332,12 +4333,36 @@ class MiniMaxH3MotionDirectorEditor {
         } else {
             this._mixedController.setState(state);
         }
+        if (!this._mixedAnchorStrip) {
+            const adapter = Object.create(this);
+            Object.defineProperty(adapter, "timeline", {
+                configurable: true,
+                get: () => this._mixedController?.state || this.mixedTimeline,
+                set: (value) => { this.mixedTimeline = value; },
+            });
+            adapter.mainBody = host;
+            adapter.viewport = this._mixedController?.root || null;
+            adapter.isMixedMode = () => false;
+            adapter.buildTimelinePayload = () => this._mixedPayload();
+            adapter._writeTimelineWidget = () => {
+                const payload = this._mixedPayload();
+                if (this.timelineWidget) this.timelineWidget.value = JSON.stringify(payload);
+            };
+            this._mixedAnchorStripAdapter = adapter;
+            this._mixedAnchorStrip = installAnchorStrip(adapter);
+        } else {
+            this._mixedAnchorStripAdapter.viewport = this._mixedController?.root || null;
+            this._mixedAnchorStrip.requestRefresh?.();
+        }
         this.updateVideoNameLabel?.();
         this.node?.setDirtyCanvas?.(true, true);
         return true;
     }
 
     _leaveMixedNative() {
+        this._mixedAnchorStrip?.destroy?.();
+        this._mixedAnchorStrip = null;
+        this._mixedAnchorStripAdapter = null;
         if (this._mixedController) {
             this.mixedTimeline = normalizeMixedTimeline(this._mixedController.state);
             if (this.node?.id != null) this.mixedTimeline.nodeId = String(this.node.id);
