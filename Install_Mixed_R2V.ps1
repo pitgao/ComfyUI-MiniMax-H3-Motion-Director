@@ -143,10 +143,10 @@ try {
     Write-Step "3/6 备份当前活动插件"
     if (Test-Path -LiteralPath $PluginDir -PathType Container) {
         $Stamp = Get-Date -Format "yyyyMMdd_HHmmss"
-        $BackupDir = $PluginDir + ".pre_mixed_r2v_" + $Stamp
+        $BackupDir = $PluginDir + ".pre_mixed_r2v_" + $Stamp + ".disabled"
         $Suffix = 1
         while (Test-Path -LiteralPath $BackupDir) {
-            $BackupDir = $PluginDir + ".pre_mixed_r2v_" + $Stamp + "_" + $Suffix
+            $BackupDir = $PluginDir + ".pre_mixed_r2v_" + $Stamp + "_" + $Suffix + ".disabled"
             $Suffix++
         }
         Write-Host "当前活动插件将备份到：$BackupDir"
