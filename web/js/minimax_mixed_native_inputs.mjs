@@ -10,7 +10,7 @@ const MAX_VIDEOS = 3;
 const MAX_AUDIOS = 3;
 const pictureVisibility = new Map();
 const resultAdvancedVisibility = new Map();
-const NATIVE_STYLE_ID = "mmx-mixed-native-input-overrides-v3";
+const NATIVE_STYLE_ID = "mmx-mixed-native-input-overrides-v4";
 
 function ensureNativeStyles() {
     if (document.getElementById(NATIVE_STYLE_ID)) return;
@@ -23,7 +23,6 @@ function ensureNativeStyles() {
 .bd-batch-src.mmx-mixed-native-slot,.bd-fl2v-slot.mmx-mixed-native-slot{position:relative!important}
 .mmx-mixed-root .bd-batch-ref .cap{position:absolute;left:0;right:0;bottom:0;padding:14px 6px 5px;background:linear-gradient(180deg,transparent,rgba(0,0,0,.78));color:#ddd;font-size:10px;font-weight:600;text-align:center;pointer-events:none;z-index:2}
 .mmx-mixed-root .bd-batch-ref:not(.has-img) .cap{position:static;padding:0;background:none;color:#666;font-weight:500}
-.mmx-mixed-root .bd-r2v-meta .mmx-mixed-prompt-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#cfcfcf;font-size:10px;font-weight:600}
 .mmx-mixed-slot-tools{position:absolute;left:7px;right:7px;bottom:7px;z-index:8;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:5px;pointer-events:auto}
 .mmx-mixed-slot-tools .bd-btn{flex:1 1 70px;min-width:0;padding:3px 5px;font-size:10px;white-space:nowrap;writing-mode:horizontal-tb!important;background:rgba(18,18,18,.88);backdrop-filter:blur(2px)}
 .mmx-mixed-slot-tools .bd-btn.active{border-color:#4fff8f;color:#4fff8f;background:rgba(22,56,35,.92)}
@@ -58,29 +57,11 @@ function descriptorName(item, fallback = "") {
     return String(item?.fileName || item?.name || item?.imageFile || item?.videoFile || item?.audioFile || fallback || "");
 }
 
-// Keep the visible prompt token adjacent to the source filename. This is a UI
-// label only; it never renames or mutates the uploaded asset.
+// Use the exact native R2V token text in the media slot. Filenames stay in
+// the native title tooltip rather than being added as a second visual row.
 function promptReferenceToken(kind, slotIndex) {
     return `<${kind} ${slotIndex + 1}>`;
 }
-
-function promptReferenceLabel(kind, slotIndex, item) {
-    const token = promptReferenceToken(kind, slotIndex);
-    const name = descriptorName(item).split(/[\\\\/]/).pop();
-    return name ? `${token}  ${name}` : token;
-}
-
-function appendPromptReferenceName(el, item) {
-    const name = descriptorName(item).split(/[\\\\/]/).pop();
-    const meta = el.querySelector(".bd-r2v-meta");
-    const tag = meta?.querySelector(".tag");
-    if (!name || !meta || !tag) return;
-    const filename = document.createElement("span");
-    filename.className = "mmx-mixed-prompt-name";
-    filename.textContent = name;
-    tag.after(filename);
-}
-
 function indexed(items) {
     return (items || []).filter(Boolean).map((item, index) => ({ ...item, index }));
 }
@@ -510,7 +491,7 @@ function pictureSlot(ctx, key, item, slotIndex) {
     const { seg, mutate, upload, viewUrl, status, tr } = ctx;
     const el = document.createElement("div");
     el.className = "bd-batch-ref";
-    const pictureLabel = promptReferenceLabel("Picture", slotIndex, item);
+    const pictureLabel = promptReferenceToken("Picture", slotIndex);
     el.title = tr("ref.clickUploadMove", { label: pictureLabel });
     if (item?.imageFile) {
         el.classList.add("has-img");
@@ -635,7 +616,6 @@ function renderVideoAssetSlot(ctx, key, index) {
         onPairedAudio: addPairedAudio,
         labelOverride: promptReferenceToken("Video", index),
     });
-    appendPromptReferenceName(el, item);
     el.onclick = async (event) => {
         // Match native R2V hit zones: thumbnail plays; the metadata/filename
         // area replaces the selected file. Never let transport controls upload.
@@ -679,7 +659,6 @@ function renderAudioAssetSlot(ctx, key, index) {
         }),
         labelOverride: promptReferenceToken("Audio", index),
     });
-    appendPromptReferenceName(el, item);
     el.onclick = async (event) => {
         // Match native R2V: thumbnail plays; metadata/filename replaces audio.
         if (event.target.closest?.(".bd-r2v-play,.bd-r2v-dur,.bd-r2v-progress,.x,video,audio,button")) return;
