@@ -1565,8 +1565,8 @@ def run_anchor_pass(
     reused = 0
     failures = 0
     for item in anchors.items:
-        if not anchors.is_selected(item.index):
-            continue  # strict selection: off boundaries never reach the fills
+        if not anchors.is_selected(item.index) and not (wanted is not None and int(item.index) in wanted):
+            continue  # explicit per-boundary rerolls may render an unselected pose without injecting it into fills
         # Where a render would be written (the configured seed) versus what is
         # actually on disk for this boundary (any seed, newest first).
         item.fingerprint = anchor_item_fingerprint(plan, item)
