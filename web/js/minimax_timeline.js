@@ -165,7 +165,7 @@ import {
     syncMixedGlobalsFromWidgets,
 } from "./minimax_mixed_ui.mjs?boot=mixed_issue16_v2";
 import { normalizeMixedTimeline } from "./minimax_mixed_state.mjs?boot=mixed_native_v6";
-import { installAnchorStrip } from "./minimax_anchor_strip.mjs?boot=anchor_ladder_v1";
+import { installAnchorStrip } from "./minimax_anchor_strip.mjs?boot=anchor_ladder_v2";
 
 const RULER_H = 24;
 const SEG_LABEL_H = 20;
@@ -4327,6 +4327,7 @@ class MiniMaxH3MotionDirectorEditor {
                     this.mixedTimeline.output.audioMode = "generate";
                     if (this.node?.id != null) this.mixedTimeline.nodeId = String(this.node.id);
                     this.scheduleTimelineSync?.();
+                    this._mixedAnchorStrip?.requestRefresh?.();
                     this.updateVideoNameLabel?.();
                 },
             });
