@@ -195,7 +195,13 @@ def build_mixed_director_plan(
             refs = [item for item in (first, last) if item is not None]
 
         elif mode == "r2v":
-            refs = _load_refs(inputs.get("pictures") or inputs.get("refs") or [])
+            refs = _load_refs(
+                inputs.get("identityPictures")
+                or inputs.get("identity_pictures")
+                or inputs.get("pictures")
+                or inputs.get("refs")
+                or []
+            )
             ref_video_enabled = bool(inputs.get("referenceVideoEnabled", True))
             ref_videos = _load_ref_videos(
                 (
