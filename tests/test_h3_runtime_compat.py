@@ -115,7 +115,7 @@ class RuntimeCompatContractTests(unittest.TestCase):
             "method",
             patch_id="test.patch.metadata",
             version=7,
-            wrapper_factory=lambda original: original,
+            wrapper_factory=lambda original: (lambda *args, **kwargs: original(*args, **kwargs)),
             metadata={"capability": "native"},
         )
         self.assertEqual(status, "installed")
