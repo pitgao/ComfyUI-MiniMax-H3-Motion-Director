@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import inspect
 import torch
 
 from ..lib.image_prep import fit_canvas, preflight_h3_visual_conditioning
@@ -93,6 +94,71 @@ def append_minimax_keyframe_anchors(
     return merged
 
 
+def _call_official_h3_node(node_cls, inputs: dict, *, required: tuple[str, ...], optional_defaults=None):
+    """Call an official H3 node by its live signature, never by positional guesses.
+
+    Unknown non-empty inputs are rejected rather than silently discarded. This
+    makes upstream API changes visible before a generation can lose a reference.
+    """
+    execute = getattr(node_cls, "execute", None)
+    if not callable(execute):
+        raise RuntimeError(
+            f"Official H3 node {getattr(node_cls, '__name__', node_cls)!r} "
+            "does not expose a callable execute() method."
+        )
+    try:
+        parameters = inspect.signature(execute).parameters
+    except Exception as exc:
+        raise RuntimeError(
+            f"Cannot inspect the current {node_cls.__name__}.execute API: {exc}"
+        ) from exc
+
+    accepts_kwargs = any(
+        item.kind is inspect.Parameter.VAR_KEYWORD
+        for item in parameters.values()
+    )
+    missing = [name for name in required if name not in parameters and not accepts_kwargs]
+    if missing:
+        raise RuntimeError(
+            f"ComfyUI changed {node_cls.__name__}.execute; required H3 inputs "
+            f"are no longer exposed: {', '.join(missing)}. "
+            "No compatibility shim was guessed."
+        )
+
+    defaults = dict(optional_defaults or {})
+    unsupported = []
+    for name, value in inputs.items():
+        if name in parameters or accepts_kwargs or value is None:
+            continue
+        if name in defaults and value == defaults[name]:
+            continue
+        unsupported.append(name)
+    if unsupported:
+        raise RuntimeError(
+            f"ComfyUI {node_cls.__name__}.execute no longer accepts populated "
+            f"H3 inputs: {', '.join(unsupported)}. Refusing to drop those assets."
+        )
+
+    positional = []
+    keyword = {}
+    for name, parameter in parameters.items():
+        if name not in inputs:
+            continue
+        if parameter.kind is inspect.Parameter.POSITIONAL_ONLY:
+            positional.append(inputs[name])
+        elif parameter.kind in (
+            inspect.Parameter.POSITIONAL_OR_KEYWORD,
+            inspect.Parameter.KEYWORD_ONLY,
+        ):
+            keyword[name] = inputs[name]
+
+    if accepts_kwargs:
+        for name, value in inputs.items():
+            if name not in parameters and name not in defaults:
+                keyword[name] = value
+    return execute(*positional, **keyword)
+
+
 def append_h3_image_guides(positive, latent, *, vae, anchors, context_span: int, target_len: int):
     """Apply Mixed R2V hard boundary frames using ComfyUI's native H3 Add Guide."""
     if not anchors:
@@ -116,12 +182,16 @@ def append_h3_image_guides(positive, latent, *, vae, anchors, context_span: int,
         image = item.get("tensor")
         if not isinstance(image, torch.Tensor) or image.ndim != 4 or int(image.shape[0]) != 1:
             raise ValueError(f"Mixed R2V {edge} anchor must be one IMAGE frame [1,H,W,C].")
-        result = MiniMaxH3AddGuide.execute(
-            positive=current_positive,
-            latent=current_latent,
-            frame_idx=frame_indices[edge],
-            vae=vae,
-            image=image,
+        result = _call_official_h3_node(
+            MiniMaxH3AddGuide,
+            {
+                "positive": current_positive,
+                "latent": current_latent,
+                "frame_idx": frame_indices[edge],
+                "vae": vae,
+                "image": image,
+            },
+            required=("positive", "latent", "frame_idx", "vae", "image"),
         )
         result_args = result.args if hasattr(result, "args") else result
         if not isinstance(result_args, (tuple, list)) or not result_args:
@@ -262,30 +332,39 @@ def run_minimax_conditioning(
     if use_reference:
         if audio_vae is None:
             raise ValueError("MiniMax H3 r2v/v2v/rv2v / reference conditioning requires audio_vae.")
-        out = MiniMaxH3ReferenceToVideo.execute(
-            clip=clip,
-            prompt=prompt,
-            width=width,
-            height=height,
-            length=length,
-            ref_image_size=ref_image_size,
-            vae=vae,
-            audio_vae=audio_vae,
-            ref_images=ref_images,
-            ref_videos=ref_videos,
-            ref_video_audios=ref_video_audios,
-            ref_audios=ref_audios,
+        out = _call_official_h3_node(
+            MiniMaxH3ReferenceToVideo,
+            {
+                "clip": clip,
+                "prompt": prompt,
+                "width": width,
+                "height": height,
+                "length": length,
+                "ref_image_size": ref_image_size,
+                "vae": vae,
+                "audio_vae": audio_vae,
+                "ref_images": ref_images,
+                "ref_videos": ref_videos,
+                "ref_video_audios": ref_video_audios,
+                "ref_audios": ref_audios,
+            },
+            required=("clip", "prompt", "width", "height", "length", "vae", "audio_vae"),
+            optional_defaults={"ref_image_size": "match"},
         )
     else:
-        out = MiniMaxH3ImageToVideo.execute(
-            clip=clip,
-            vae=vae,
-            prompt=prompt,
-            width=width,
-            height=height,
-            length=length,
-            first_frame=first_frame,
-            last_frame=last_frame,
+        out = _call_official_h3_node(
+            MiniMaxH3ImageToVideo,
+            {
+                "clip": clip,
+                "vae": vae,
+                "prompt": prompt,
+                "width": width,
+                "height": height,
+                "length": length,
+                "first_frame": first_frame,
+                "last_frame": last_frame,
+            },
+            required=("clip", "vae", "prompt", "width", "height", "length"),
         )
 
     positive, latent = _unpack_positive_latent(out)
