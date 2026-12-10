@@ -284,6 +284,7 @@ def build_mixed_director_plan(
         seg.mixed_mode = mode
         seg.mixed_reference_video_enabled = bool((inputs or {}).get("referenceVideoEnabled", True)) if mode == "r2v" else False
         seg.anchor_prompt = str(spec.get("anchorPrompt") or "")
+        seg.reground = bool(spec.get("reground", spec.get("reGround", False)))
         seg.anchor_in = spec.get("anchorIn")
         seg.anchor_out = spec.get("anchorOut")
         seg.mixed_result_refs = copy.deepcopy(result_refs)
