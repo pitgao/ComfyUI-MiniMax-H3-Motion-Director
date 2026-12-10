@@ -104,6 +104,30 @@ try {
     }
     Write-Host "安装包关键文件检查通过。" -ForegroundColor Green
 
+    # 如果脚本直接从当前活动插件目录运行，先复制到临时目录，
+    # 避免后续 Move-Item 备份活动目录时把安装源一起移走。
+    $ResolvedSource = [System.IO.Path]::GetFullPath($SourceDir).TrimEnd("\", "/")
+    $ResolvedPlugin = [System.IO.Path]::GetFullPath($PluginDir).TrimEnd("\", "/")
+    $SourceIsInsidePlugin = (
+        $ResolvedSource.Equals($ResolvedPlugin, [System.StringComparison]::OrdinalIgnoreCase) -or
+        $ResolvedSource.StartsWith(
+            $ResolvedPlugin + [System.IO.Path]::DirectorySeparatorChar,
+            [System.StringComparison]::OrdinalIgnoreCase
+        )
+    )
+    if ($SourceIsInsidePlugin) {
+        if (-not (Test-Path -LiteralPath $TempRoot -PathType Container)) {
+            New-Item -ItemType Directory -Path $TempRoot -Force | Out-Null
+            $CreatedTemp = $true
+        }
+        $StagedSource = Join-Path $TempRoot "staged_plugin_source"
+        New-Item -ItemType Directory -Path $StagedSource -Force | Out-Null
+        Get-ChildItem -LiteralPath $SourceDir -Force |
+            Copy-Item -Destination $StagedSource -Recurse -Force
+        $SourceDir = $StagedSource
+        Write-Host "安装源位于活动插件目录内，已先暂存到：$SourceDir" -ForegroundColor Yellow
+    }
+
     Write-Step "1/6 检查 ComfyUI 是否已关闭"
     Write-Host "请确认 ComfyUI Desktop 和 ComfyUI 后端已经完全退出。"
     Write-Host "如果 Python 进程仍占用插件文件，备份或复制可能失败。"
