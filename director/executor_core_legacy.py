@@ -561,6 +561,7 @@ def execute_director_plan_core(
     segment_stage_timings: dict[int, dict[str, float]] = {}
 
     def _run_one_segment(seg, *, progress_index: int) -> tuple[torch.Tensor, dict[str, Any] | None]:
+        is_anchor_render = getattr(seg, "anchor_index", None) is not None
         if seg.task_key not in SUPPORTED_TASK_KEYS:
             raise ValueError(
                 f"Task '{seg.task_key}' is not supported on MiniMax H3 Motion Director. "
@@ -1085,17 +1086,18 @@ def execute_director_plan_core(
                 "waveform": audio_dict["waveform"].detach().cpu(),
                 "sample_rate": int(audio_dict["sample_rate"]),
             }
-        write_segment_cache_if_required(
-            persist_segment_cache,
-            lambda: save_segment_cache(node_id, seg, plan, chunk),
-        )
-        write_segment_cache_if_required(
-            persist_segment_cache,
-            lambda: save_segment_audio_cache(
-                node_id, seg, plan, audio_dict if audio_mode == AUDIO_MODE_GENERATE else None,
-            ),
-        )
-        if context_pipeline_active:
+        if not is_anchor_render:
+            write_segment_cache_if_required(
+                persist_segment_cache,
+                lambda: save_segment_cache(node_id, seg, plan, chunk),
+            )
+            write_segment_cache_if_required(
+                persist_segment_cache,
+                lambda: save_segment_audio_cache(
+                    node_id, seg, plan, audio_dict if audio_mode == AUDIO_MODE_GENERATE else None,
+                ),
+            )
+        if context_pipeline_active and not is_anchor_render:
             if not save_motion_context_cache(
                 node_id, seg, plan, frames=chunk,
                 audio=audio_dict if audio_mode == AUDIO_MODE_GENERATE else None,
@@ -1134,20 +1136,21 @@ def execute_director_plan_core(
                     f"S{ui_idx + 1}: Refine Canvas AV latent cache write failed"
                 )
 
-        completed_outputs[seg.index] = chunk
-        completed_contexts[timeline_slot] = CachedMotionContext(
-            frames=chunk,
-            audio=audio_dict if audio_has_samples(audio_dict) else None,
-            metadata={
-                "fps": float(plan.frame_rate or 24.0),
-                "frame_count": int(chunk.shape[0]),
-                "width": int(chunk.shape[2]),
-                "height": int(chunk.shape[1]),
-                "segment_index": int(seg.index),
-            },
-            latent=sampled_context_latent,
-            handoff=cached_handoff,
-        )
+        if not is_anchor_render:
+            completed_outputs[seg.index] = chunk
+            completed_contexts[timeline_slot] = CachedMotionContext(
+                frames=chunk,
+                audio=audio_dict if audio_has_samples(audio_dict) else None,
+                metadata={
+                    "fps": float(plan.frame_rate or 24.0),
+                    "frame_count": int(chunk.shape[0]),
+                    "width": int(chunk.shape[2]),
+                    "height": int(chunk.shape[1]),
+                    "segment_index": int(seg.index),
+                },
+                latent=sampled_context_latent,
+                handoff=cached_handoff,
+            )
 
         if (
             not source_bridge_active
