@@ -102,6 +102,8 @@ def segment_cache_fingerprint(seg: SegmentPlan, plan: DirectorPlan) -> dict[str,
         "ref_video": ref_video_file,
         "ref_video_start": seg.reference_video_start_frame,
         "continuity": plan.continuity_enabled,
+        "reground": bool(getattr(seg, "reground", False)),
+        "reground_pipeline": "chain_root_context_v1",
         "continuity_overlap": plan.continuity_overlap_frames if plan.continuity_enabled else 0,
         # Bump when continuity sampling/handoff semantics change (invalidates stale segs).
         "continuity_pipeline": "minimax_h3_lastframe_v1",
