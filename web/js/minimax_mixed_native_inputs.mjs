@@ -10,7 +10,7 @@ const MAX_VIDEOS = 3;
 const MAX_AUDIOS = 3;
 const pictureVisibility = new Map();
 const resultAdvancedVisibility = new Map();
-const NATIVE_STYLE_ID = "mmx-mixed-native-input-overrides-v4";
+const NATIVE_STYLE_ID = "mmx-mixed-native-input-overrides-v5";
 
 function ensureNativeStyles() {
     if (document.getElementById(NATIVE_STYLE_ID)) return;
@@ -57,10 +57,21 @@ function descriptorName(item, fallback = "") {
     return String(item?.fileName || item?.name || item?.imageFile || item?.videoFile || item?.audioFile || fallback || "");
 }
 
-// Use the exact native R2V token text in the media slot. Filenames stay in
-// the native title tooltip rather than being added as a second visual row.
+// Keep token + filename in the native R2V label element. The native renderer
+// remains responsible for the original tooltip and media-slot presentation.
 function promptReferenceToken(kind, slotIndex) {
     return `<${kind} ${slotIndex + 1}>`;
+}
+
+function promptReferenceLabel(kind, slotIndex, item) {
+    const token = promptReferenceToken(kind, slotIndex);
+    const name = descriptorName(item).replace(/\\\\/g, "/").split("/").pop();
+    return name ? `${token}  ${name}` : token;
+}
+
+function setNativeR2vVisibleLabel(el, kind, slotIndex, item) {
+    const tag = el.querySelector(".bd-r2v-meta .tag");
+    if (tag) tag.textContent = promptReferenceLabel(kind, slotIndex, item);
 }
 function indexed(items) {
     return (items || []).filter(Boolean).map((item, index) => ({ ...item, index }));
@@ -491,7 +502,7 @@ function pictureSlot(ctx, key, item, slotIndex) {
     const { seg, mutate, upload, viewUrl, status, tr } = ctx;
     const el = document.createElement("div");
     el.className = "bd-batch-ref";
-    const pictureLabel = promptReferenceToken("Picture", slotIndex);
+    const pictureLabel = promptReferenceLabel("Picture", slotIndex, item);
     el.title = tr("ref.clickUploadMove", { label: pictureLabel });
     if (item?.imageFile) {
         el.classList.add("has-img");
@@ -616,6 +627,7 @@ function renderVideoAssetSlot(ctx, key, index) {
         onPairedAudio: addPairedAudio,
         labelOverride: promptReferenceToken("Video", index),
     });
+    setNativeR2vVisibleLabel(el, "Video", index, item);
     el.onclick = async (event) => {
         // Match native R2V hit zones: thumbnail plays; the metadata/filename
         // area replaces the selected file. Never let transport controls upload.
@@ -659,6 +671,7 @@ function renderAudioAssetSlot(ctx, key, index) {
         }),
         labelOverride: promptReferenceToken("Audio", index),
     });
+    setNativeR2vVisibleLabel(el, "Audio", index, item);
     el.onclick = async (event) => {
         // Match native R2V: thumbnail plays; metadata/filename replaces audio.
         if (event.target.closest?.(".bd-r2v-play,.bd-r2v-dur,.bd-r2v-progress,.x,video,audio,button")) return;
