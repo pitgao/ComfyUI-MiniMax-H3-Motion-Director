@@ -5,11 +5,13 @@ from .h3_layout import (
     apply_patch as apply_layout_patch,
     failure_reason as layout_failure_reason,
     is_applied as layout_patch_applied,
+    patch_mode as layout_patch_mode,
 )
 from .h3_payload import (
     apply_patch as apply_payload_patch,
     failure_reason as payload_failure_reason,
     is_applied as payload_patch_applied,
+    patch_mode as payload_patch_mode,
 )
 
 
@@ -27,9 +29,18 @@ def motion_context_patch_status() -> tuple[bool, str]:
     return not problems, "; ".join(problems)
 
 
+def motion_context_patch_modes() -> dict[str, str]:
+    """Describe whether each H3 compatibility path is native or patched."""
+    return {
+        "layout": layout_patch_mode(),
+        "payload": payload_patch_mode(),
+    }
+
+
 __all__ = [
     "MC_AUDIO_KEY",
     "MC_KEY",
     "apply_motion_context_patches",
     "motion_context_patch_status",
+    "motion_context_patch_modes",
 ]
