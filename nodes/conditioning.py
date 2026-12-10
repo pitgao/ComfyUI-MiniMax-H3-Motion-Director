@@ -93,6 +93,40 @@ def append_minimax_keyframe_anchors(
     return merged
 
 
+def append_h3_image_guides(positive, latent, *, vae, anchors, context_span: int, target_len: int):
+    """Apply Mixed R2V hard boundary frames using ComfyUI's native H3 Add Guide."""
+    if not anchors:
+        return positive, latent
+    try:
+        from comfy_extras.nodes_minimax_h3 import MiniMaxH3AddGuide
+    except ImportError as exc:
+        raise RuntimeError(
+            "Mixed R2V frame binding requires the official MiniMaxH3AddGuide node "
+            "provided by ComfyUI 0.48.0 or newer."
+        ) from exc
+    current_positive, current_latent = positive, latent
+    frame_indices = {
+        "first": max(0, int(context_span)),
+        "last": max(0, int(context_span) + max(1, int(target_len)) - 1),
+    }
+    for edge in ("first", "last"):
+        item = anchors.get(edge)
+        if not isinstance(item, dict):
+            continue
+        image = item.get("tensor")
+        if not isinstance(image, torch.Tensor) or image.ndim != 4 or int(image.shape[0]) != 1:
+            raise ValueError(f"Mixed R2V {edge} anchor must be one IMAGE frame [1,H,W,C].")
+        result = MiniMaxH3AddGuide.execute(
+            positive=current_positive,
+            latent=current_latent,
+            frame_idx=frame_indices[edge],
+            vae=vae,
+            image=image,
+        )
+        current_positive, current_latent = _unpack_positive_latent(result)
+    return current_positive, current_latent
+
+
 def _shared_optional_inputs() -> dict:
     return {
         "first_frame": (
