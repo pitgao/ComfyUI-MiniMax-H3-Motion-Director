@@ -987,10 +987,10 @@ function r2vSlotLabel(editor, index, kind, slot, ref, file) {
         : fallback;
 }
 
-export function renderAudioSlot(el, ref, slot, index, editor, { r2v = false, onRemove = null } = {}) {
-    const label = r2v
+export function renderAudioSlot(el, ref, slot, index, editor, { r2v = false, onRemove = null, labelOverride = null } = {}) {
+    const label = labelOverride != null ? String(labelOverride) : (r2v
         ? r2vSlotLabel(editor, index, "audio", slot, ref, ref?.audioFile || ref?.fileName)
-        : refAudioLabel(slot);
+        : refAudioLabel(slot));
     const file = ref?.audioFile || ref?.fileName || "";
     el.className = `bd-batch-audio${file ? " has-audio" : ""}`;
     el.title = file
@@ -1067,10 +1067,10 @@ export function renderAudioSlot(el, ref, slot, index, editor, { r2v = false, onR
     }
 }
 
-export function renderVideoSlot(el, ref, slot, index, editor, { r2v = false, onRemove = null, onPairedAudio = null } = {}) {
-    const label = r2v
+export function renderVideoSlot(el, ref, slot, index, editor, { r2v = false, onRemove = null, onPairedAudio = null, labelOverride = null } = {}) {
+    const label = labelOverride != null ? String(labelOverride) : (r2v
         ? r2vSlotLabel(editor, index, "video", slot, ref, ref?.videoFile || ref?.fileName)
-        : refVideoLabel(slot);
+        : refVideoLabel(slot));
     const file = ref?.videoFile || "";
     const posterSrc = ref?.previewImageUrl
         || (ref?.previewImageFile ? viewUrl(ref.previewImageFile) : "");
