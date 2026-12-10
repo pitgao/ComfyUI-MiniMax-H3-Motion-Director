@@ -12,7 +12,7 @@ import {
 import { inputRelativePath, materializeMaterial } from "./minimax_material_library_api.mjs";
 import { pickMixedMaterial } from "./minimax_mixed_material_picker.mjs";
 import { mt, onMixedLocaleChange } from "./minimax_mixed_i18n.mjs?boot=mixed_r2v_v1";
-import { renderMixedNativeModeCard } from "./minimax_mixed_native_inputs.mjs?boot=mixed_native_v8";
+import { renderMixedNativeModeCard } from "./minimax_mixed_native_inputs.mjs?boot=mixed_native_v9";
 
 const STYLE_ID = "mmx-mixed-mode-integrated-styles";
 const CHUNK_BYTES = 8 * 1024 * 1024;
@@ -171,7 +171,7 @@ async function extractVideoFrame(video, selection = {}) {
 }
 
 function viewUrl(item) {
-    const path = String(item?.videoFile || item?.imageFile || "").replace(/\\/g, "/");
+    const path = String(item?.videoFile || item?.audioFile || item?.imageFile || "").replace(/\\/g, "/");
     if (!path) return "";
     const slash = path.lastIndexOf("/");
     const filename = slash >= 0 ? path.slice(slash + 1) : path;
